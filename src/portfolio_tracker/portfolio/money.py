@@ -15,8 +15,6 @@ class Money:
     currency: Currency
 
     def __post_init__(self):
-        if self.amount < 0:
-            raise ValueError("Amount of money cannot be negative")
         if not isinstance(self.amount, Decimal):
             raise TypeError("Amount of money must be Decimal type")
         if not isinstance(self.currency, Currency):
