@@ -50,7 +50,7 @@ class Money:
         return self.__mul__(other)
 
     def __truediv__(self, other: Money | int | Decimal) -> NotImplementedType | Money | Decimal | None:
-        if not isinstance(other, Money) and not isinstance(other, int) and not isinstance(other, Decimal):
+        if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 
         if isinstance(other, (int, Decimal)):

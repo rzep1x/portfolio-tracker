@@ -144,6 +144,11 @@ def test_truediv_int_by_money():
         3 / (Money(Decimal("10.50"), Currency.PLN))
 
 
+def test_truediv_invalid_other_type():
+    with pytest.raises(TypeError):
+        (Money(Decimal("10.50"), Currency.PLN) / (15.15))
+
+
 def test_lt_money_same_currency():
     m2 = Money(Decimal("10.20"), Currency.PLN)
     m1 = Money(Decimal("20.15"), Currency.PLN)
