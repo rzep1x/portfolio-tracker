@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from enum import Enum, auto
 
-from money import Money
+from portfolio_tracker.portfolio.money import Money
 
 
 class Side(Enum):
