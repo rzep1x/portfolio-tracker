@@ -46,7 +46,8 @@ class Trade(Transaction):
             raise TypeError("Quantity of the trade must be Decimal type")
         if not isinstance(self.price, Money):
             raise TypeError("Money must be Money type")
-        
+
+        self.ticker.upper()
 
 @dataclass
 class CashTransaction(Transaction):
