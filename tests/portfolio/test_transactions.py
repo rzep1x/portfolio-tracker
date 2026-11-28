@@ -9,7 +9,7 @@ from portfolio_tracker.portfolio.transactions import Transaction
 
 def test_transaction_create():
     m = Money(Decimal("15.15"), Currency.PLN)
-    date = datetime(25, 11, 2025, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0)
     t = Transaction(date, m)
 
     assert t.amount == m
@@ -17,8 +17,8 @@ def test_transaction_create():
 
 
 def test_transaction_create_invalid_money():
-    date = datetime(25, 11, 2025, 12, 0)
-    with pytest.raises(ValueError):
+    date = datetime(2025, 11, 25, 12, 0)
+    with pytest.raises(TypeError):
         Transaction(date, Money(15.15, Currency.PLN))
     
     with pytest.raises(TypeError):
