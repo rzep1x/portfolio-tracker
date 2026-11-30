@@ -16,7 +16,7 @@ jobs:
           version: "0.13.9"
           enable-cache: true
 
-      - name: Install dependecies
+      - name: Install dependencies
         run: uv sync --locked
 
       - name: Lint
