@@ -26,8 +26,10 @@ class Transaction:
             raise TypeError("Date must be datetime type")
         if not isinstance(self.amount, Money):
             raise TypeError("Amount must be Money type")
-        if self.amount.amount <= 0:
-            raise ValueError("Amount of money in the Transaction must be positive")
+        if not self.amount.amount.is_finite() or self.amount.amount <= 0:
+            raise ValueError(
+                "Amount of money in the Transaction must be a positive finite number"
+            )
 
 
 @dataclass(frozen=True)
@@ -50,8 +52,8 @@ class Trade(Transaction):
             raise TypeError("Side of the trade must be Side type")
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of the trade must be Decimal type")
-        if self.quantity <= 0:
-            raise ValueError("Quantity of the trade must be positive")
+        if not self.quantity.is_finite() or self.quantity <= 0:
+            raise ValueError("Quantity of the trade must be a positive finite number")
 
     @property
     def price_per_share(self) -> Money:

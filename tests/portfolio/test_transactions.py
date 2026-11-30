@@ -48,6 +48,22 @@ def test_transaction_amount_is_zero():
         Transaction(date, a)
 
 
+def test_transaction_amount_is_nan():
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal("NaN"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Transaction(date, a)
+
+
+def test_transaction_amount_is_infinity():
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal("Infinity"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Transaction(date, a)
+
+
 def test_transaction_create_invalid_date():
     with pytest.raises(TypeError):
         Transaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN))
@@ -127,6 +143,28 @@ def test_trade_create_quantity_zero():
     date = datetime(2025, 11, 25, 12, 0)
     ticker = "NVDA"
     q = Decimal(0)
+    s = Side.BUY
+
+    with pytest.raises(ValueError):
+        Trade(date, a, ticker, q, s)
+
+
+def test_trade_create_quantity_nan():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("NaN")
+    s = Side.BUY
+
+    with pytest.raises(ValueError):
+        Trade(date, a, ticker, q, s)
+
+
+def test_trade_create_quantity_infinity():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("Infinity")
     s = Side.BUY
 
     with pytest.raises(ValueError):
