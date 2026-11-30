@@ -1,3 +1,4 @@
+from dataclasses import FrozenInstanceError
 from datetime import datetime
 from decimal import Decimal
 
@@ -50,6 +51,14 @@ def test_transaction_amount_is_zero():
 def test_transaction_create_invalid_date():
     with pytest.raises(TypeError):
         Transaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN))
+
+def test_transaction_is_frozen():
+    a = Money(Decimal("15.15"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    t = Transaction(date, a)
+
+    with pytest.raises(FrozenInstanceError):
+        t.amount = Money(Decimal("20"), Currency.PLN)
 
 
 # Trade tests
@@ -132,6 +141,17 @@ def test_trade_ticker_is_upper():
 
     assert t.ticker == "NVDA"
 
+def test_trade_is_frozen():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    t = Trade(date, a, ticker, q, s)
+
+    with pytest.raises(FrozenInstanceError):
+        t.ticker = "AAPL"
+
 # CashTransaction tests
 
 def test_cash_transaction_create():
@@ -161,3 +181,13 @@ def test_cash_transaction_create_invalid_money_type():
 
     with pytest.raises(TypeError):
         CashTransaction(date, a, t)
+
+
+def test_cash_transaction_is_frozen():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    t = CashDirection.DEPOSIT
+    ct = CashTransaction(date, a, t)
+
+    with pytest.raises(FrozenInstanceError):
+        ct.type = CashDirection.WITHDRAW
