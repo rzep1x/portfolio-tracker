@@ -36,7 +36,6 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    price_per_share: Money # Price per share
 
     def __post_init__(self):
         super().__post_init__()
@@ -48,12 +47,12 @@ class Trade(Transaction):
             raise TypeError("Quantity of the trade must be Decimal type")
         if self.quantity <= 0:
             raise ValueError("Quantity of the trade must be positive")
-        if not isinstance(self.price_per_share, Money):
-            raise TypeError("Money must be Money type")
-        if self.price_per_share.amount <= 0:
-            raise ValueError("Price per share must be positive")
 
         self.ticker = self.ticker.upper()
+
+    @property
+    def price_per_share(self) -> Money:
+        return self.amount / self.quantity
 
 @dataclass
 class CashTransaction(Transaction):
