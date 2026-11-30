@@ -23,7 +23,7 @@ class Transaction:
 
     def __post_init__(self):
         if not isinstance(self.date, datetime):
-            raise TypeError("Date must datetime type")
+            raise TypeError("Date must be datetime type")
         if not isinstance(self.amount, Money):
             raise TypeError("Amount must be Money type")
         if self.amount.amount <= 0:
