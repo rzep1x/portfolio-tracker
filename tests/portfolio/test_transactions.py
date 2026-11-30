@@ -14,7 +14,6 @@ from portfolio_tracker.portfolio.transactions import (
 )
 
 
-
 def test_transaction_create():
     m = Money(Decimal("15.15"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
@@ -48,9 +47,11 @@ def test_transaction_amount_is_zero():
     with pytest.raises(ValueError):
         Transaction(date, a)
 
+
 def test_transaction_create_invalid_date():
     with pytest.raises(TypeError):
         Transaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN))
+
 
 def test_transaction_is_frozen():
     a = Money(Decimal("15.15"), Currency.PLN)
@@ -58,16 +59,17 @@ def test_transaction_is_frozen():
     t = Transaction(date, a)
 
     with pytest.raises(FrozenInstanceError):
-        t.amount = Money(Decimal("20"), Currency.PLN)
+        t.amount = Money(Decimal(20), Currency.PLN)
 
 
 # Trade tests
+
 
 def test_trade_create():
     a = Money(Decimal("380.24"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     ticker = "NVDA"
-    q = Decimal("2")
+    q = Decimal(2)
     s = Side.BUY
     t = Trade(date, a, ticker, q, s)
 
@@ -141,6 +143,7 @@ def test_trade_ticker_is_upper():
 
     assert t.ticker == "NVDA"
 
+
 def test_trade_is_frozen():
     a = Money(Decimal("190.12"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
@@ -152,7 +155,9 @@ def test_trade_is_frozen():
     with pytest.raises(FrozenInstanceError):
         t.ticker = "AAPL"
 
+
 # CashTransaction tests
+
 
 def test_cash_transaction_create():
     a = Money(Decimal("190.12"), Currency.PLN)

@@ -15,6 +15,7 @@ class CashDirection(Enum):
     WITHDRAW = auto()
     DEPOSIT = auto()
 
+
 @dataclass(frozen=True)
 class Transaction:
     date: datetime
@@ -53,6 +54,7 @@ class Trade(Transaction):
     def price_per_share(self) -> Money:
         return self.amount / self.quantity
 
+
 @dataclass(frozen=True)
 class CashTransaction(Transaction):
     type: CashDirection
@@ -61,7 +63,3 @@ class CashTransaction(Transaction):
         super().__post_init__()
         if not isinstance(self.type, CashDirection):
             raise TypeError("Type must be CashDirection type")
-
-
-
-
