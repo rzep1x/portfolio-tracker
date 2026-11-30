@@ -55,6 +55,11 @@ class Trade(Transaction):
 
     @property
     def price_per_share(self) -> Money:
+        """Average price per share (amount / quantity).
+
+        Not rounded: keeps full Decimal precision.
+        !!!Round only for display!!!.
+        """
         return self.amount / self.quantity
 
 
