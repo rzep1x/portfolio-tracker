@@ -5,6 +5,10 @@ from enum import Enum, auto
 
 from portfolio_tracker.portfolio.money import Money
 
+# TODO: - Need to think about how to handle fees on exchange currencies. (fee as the property of Transaction class or add to CashDirection enum (or both))
+#       - How to handle transfers between different accounts of one user
+#       - Maybe in future add validation to datetime to get dates in the same time zone
+
 
 class Side(Enum):
     BUY = auto()
