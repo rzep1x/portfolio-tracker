@@ -109,6 +109,7 @@ def test_rmul_money_with_int():
     assert m2.currency == Currency.USD
     assert m2.amount == Decimal("60.45")
 
+
 def test_mul_money_with_money():
     m1 = Money(Decimal("20.15"), Currency.PLN)
     m2 = Money(Decimal("10.20"), Currency.PLN)
@@ -161,8 +162,3 @@ def test_lt_money_equal_same_currency():
     assert m2 == m1
     assert m2 >= m1
     assert m2 <= m1
-
-
-
-
-
