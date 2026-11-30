@@ -46,6 +46,8 @@ class Trade(Transaction):
             raise TypeError("Side of the trade must be Side type")
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of the trade must be Decimal type")
+        if self.quantity <= 0:
+            raise ValueError("Quantity of the trade must be positive")
         if not isinstance(self.price_per_share, Money):
             raise TypeError("Money must be Money type")
         if self.price_per_share.amount <= 0:

@@ -104,6 +104,30 @@ def test_trade_quantity_wrong_type():
         Trade(date, a, ticker, q, s, price)
 
 
+def test_trade_create_negative_quantity():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("-0.4762")
+    s = Side.BUY
+    price = Money(Decimal("190.12"), Currency.USD)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, ticker, q, s, price)
+
+
+def test_trade_create_quantity_zero():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal(0)
+    s = Side.BUY
+    price = Money(Decimal("190.12"), Currency.USD)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, ticker, q, s, price)
+
+
 def test_trade_price_wrong_type():
     a = Money(Decimal("190.12"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
