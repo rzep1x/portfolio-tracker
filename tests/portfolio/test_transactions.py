@@ -28,7 +28,7 @@ def test_transaction_create_invalid_money():
     date = datetime(2025, 11, 25, 12, 0)
     with pytest.raises(TypeError):
         Transaction(date, 15.15)
-    
+
     with pytest.raises(TypeError):
         Transaction(date, Decimal("15.15"))
 

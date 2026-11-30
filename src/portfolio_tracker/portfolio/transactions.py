@@ -18,7 +18,7 @@ class CashDirection(Enum):
 @dataclass(frozen=True)
 class Transaction:
     date: datetime
-    amount: Money # Full price amount
+    amount: Money  # Full price amount
 
     def __post_init__(self):
         if not isinstance(self.date, datetime):
