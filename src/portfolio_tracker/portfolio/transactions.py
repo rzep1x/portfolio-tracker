@@ -25,6 +25,8 @@ class Transaction:
             raise TypeError("Date must datetime type")
         if not isinstance(self.amount, Money):
             raise TypeError("Amount must be Money type")
+        if self.amount.amount <= 0:
+            raise ValueError("Amount of money in the Transaction must be positive")
 
 
 @dataclass
@@ -46,6 +48,8 @@ class Trade(Transaction):
             raise TypeError("Quantity of the trade must be Decimal type")
         if not isinstance(self.price_per_share, Money):
             raise TypeError("Money must be Money type")
+        if self.price_per_share.amount <= 0:
+            raise ValueError("Price per share must be positive")
 
         self.ticker = self.ticker.upper()
 

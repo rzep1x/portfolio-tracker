@@ -13,7 +13,6 @@ from portfolio_tracker.portfolio.transactions import (
 )
 
 
-# Transaction tests
 
 def test_transaction_create():
     m = Money(Decimal("15.15"), Currency.PLN)
@@ -32,6 +31,21 @@ def test_transaction_create_invalid_money():
     with pytest.raises(TypeError):
         Transaction(date, Money(Decimal("15.15"), "PLN"))
 
+
+def test_transaction_amount_is_negative():
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal("-15.15"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Transaction(date, a)
+
+
+def test_transaction_amount_is_zero():
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Transaction(date, a)
 
 def test_transaction_create_invalid_date():
     with pytest.raises(TypeError):
@@ -98,6 +112,30 @@ def test_trade_price_wrong_type():
     s = Side.BUY
     price = 193.56
     with pytest.raises(TypeError):
+        Trade(date, a, ticker, q, s, price)
+
+
+def test_trade_create_negative_price():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    price = Money(Decimal("-190.12"), Currency.USD)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, ticker, q, s, price)
+
+
+def test_trade_create_price_zero():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    price = Money(Decimal(0), Currency.USD)
+
+    with pytest.raises(ValueError):
         Trade(date, a, ticker, q, s, price)
 
 
