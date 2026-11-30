@@ -34,7 +34,7 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    price: Money # Price per share
+    price_per_share: Money # Price per share
 
     def __post_init__(self):
         super().__post_init__()
@@ -44,7 +44,7 @@ class Trade(Transaction):
             raise TypeError("Side of the trade must be Side type")
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of the trade must be Decimal type")
-        if not isinstance(self.price, Money):
+        if not isinstance(self.price_per_share, Money):
             raise TypeError("Money must be Money type")
 
         self.ticker = self.ticker.upper()
@@ -57,7 +57,7 @@ class CashTransaction(Transaction):
 
     def __post_init__(self):
         super().__post_init__()
-        if not isinstance(type, CashDirection):
+        if not isinstance(self.type, CashDirection):
             raise TypeError("Type must be CashDirection type")
 
 

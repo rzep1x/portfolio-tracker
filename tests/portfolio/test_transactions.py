@@ -4,8 +4,16 @@ from decimal import Decimal
 import pytest
 
 from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.transactions import Side, Trade, Transaction
+from portfolio_tracker.portfolio.transactions import (
+    CashDirection,
+    CashTransaction,
+    Side,
+    Trade,
+    Transaction,
+)
 
+
+# Transaction tests
 
 def test_transaction_create():
     m = Money(Decimal("15.15"), Currency.PLN)
@@ -30,6 +38,8 @@ def test_transaction_create_invalid_date():
         Transaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN))
 
 
+# Trade tests
+
 def test_trade_create():
     a = Money(Decimal("190.12"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
@@ -44,7 +54,7 @@ def test_trade_create():
     assert t.ticker == "NVDA"
     assert t.quantity == q
     assert t.side == Side.BUY
-    assert t.price == price
+    assert t.price_per_share == price
 
 
 def test_trade_create_empty_ticker():
@@ -102,3 +112,32 @@ def test_trade_ticker_is_upper():
 
     assert t.ticker == "NVDA"
 
+# CashTransaction tests
+
+def test_cash_transaction_create():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    t = CashDirection.DEPOSIT
+
+    ct = CashTransaction(date, a, t)
+
+    assert ct.amount == a
+    assert ct.type == CashDirection.DEPOSIT
+    assert ct.date == datetime(2025, 11, 25, 12, 0)
+
+
+def test_cash_transaction_invalid_type():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    t = "DEPOSIT"
+    with pytest.raises(TypeError):
+        CashTransaction(date, a, t)
+
+
+def test_cash_transaction_create_invalid_money_type():
+    a = 190.12
+    date = datetime(2025, 11, 25, 12, 0)
+    t = CashDirection.DEPOSIT
+
+    with pytest.raises(TypeError):
+        CashTransaction(date, a, t)
