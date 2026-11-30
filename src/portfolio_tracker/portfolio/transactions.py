@@ -15,7 +15,7 @@ class CashDirection(Enum):
     WITHDRAW = auto()
     DEPOSIT = auto()
 
-@dataclass
+@dataclass(frozen=True)
 class Transaction:
     date: datetime
     amount: Money # Full price amount
@@ -29,7 +29,7 @@ class Transaction:
             raise ValueError("Amount of money in the Transaction must be positive")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Trade(Transaction):
     date: datetime
     amount: Money
@@ -39,6 +39,9 @@ class Trade(Transaction):
 
     def __post_init__(self):
         super().__post_init__()
+        
+        object.__setattr__(self, "ticker", self.ticker.strip().upper())
+
         if not self.ticker:
             raise ValueError("Ticker cannot be empty")
         if not isinstance(self.side, Side):
@@ -48,13 +51,11 @@ class Trade(Transaction):
         if self.quantity <= 0:
             raise ValueError("Quantity of the trade must be positive")
 
-        self.ticker = self.ticker.upper()
-
     @property
     def price_per_share(self) -> Money:
         return self.amount / self.quantity
 
-@dataclass
+@dataclass(frozen=True)
 class CashTransaction(Transaction):
     date: datetime
     amount: Money
