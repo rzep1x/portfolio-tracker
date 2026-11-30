@@ -15,10 +15,11 @@ class CashDirection(Enum):
     WITHDRAW = auto()
     DEPOSIT = auto()
 
+
 @dataclass
 class Transaction:
     date: datetime
-    amount: Money # Full price amount
+    amount: Money  # Full price amount
 
 
 @dataclass
@@ -26,12 +27,9 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    price: Money # Price per share
+    price: Money  # Price per share
+
 
 @dataclass
 class CashTransaction(Transaction):
     type: CashDirection
-
-
-
-

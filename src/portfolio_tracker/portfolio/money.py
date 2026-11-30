@@ -10,6 +10,7 @@ class Currency(StrEnum):
     USD = "USD"
     EUR = "EUR"
 
+
 @functools.total_ordering
 @dataclass(frozen=True)
 class Money:
@@ -32,24 +33,23 @@ class Money:
         self._require_same_currency(other)
         return Money(self.amount + other.amount, self.currency)
 
-
     def __sub__(self, other: Money) -> Money:
         if not isinstance(other, Money):
             return NotImplemented
         self._require_same_currency(other)
         return Money(self.amount - other.amount, self.currency)
 
-
     def __mul__(self, other: int) -> Money:
         if not isinstance(other, int):
             return NotImplemented
         return Money(self.amount * other, self.currency)
 
-
     def __rmul__(self, other: int):
         return self.__mul__(other)
 
-    def __truediv__(self, other: Money | int | Decimal) -> NotImplementedType | Money | Decimal | None:
+    def __truediv__(
+        self, other: Money | int | Decimal
+    ) -> NotImplementedType | Money | Decimal | None:
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 
@@ -64,7 +64,3 @@ class Money:
             return NotImplemented
         self._require_same_currency(other)
         return self.amount < other.amount
-
-
-
-
