@@ -39,6 +39,9 @@ class Trade(Transaction):
     def __post_init__(self):
         super().__post_init__()
 
+        if not isinstance(self.ticker, str):
+            raise TypeError("Ticker must be str type")
+
         object.__setattr__(self, "ticker", self.ticker.strip().upper())
 
         if not self.ticker:
