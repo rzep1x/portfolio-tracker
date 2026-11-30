@@ -31,15 +31,13 @@ class Transaction:
 
 @dataclass(frozen=True)
 class Trade(Transaction):
-    date: datetime
-    amount: Money
     ticker: str
     quantity: Decimal
     side: Side
 
     def __post_init__(self):
         super().__post_init__()
-        
+
         object.__setattr__(self, "ticker", self.ticker.strip().upper())
 
         if not self.ticker:
@@ -57,8 +55,6 @@ class Trade(Transaction):
 
 @dataclass(frozen=True)
 class CashTransaction(Transaction):
-    date: datetime
-    amount: Money
     type: CashDirection
 
     def __post_init__(self):
