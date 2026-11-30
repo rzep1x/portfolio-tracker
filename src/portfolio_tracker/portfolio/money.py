@@ -11,7 +11,7 @@ class Currency(StrEnum):
     EUR = "EUR"
 
 @functools.total_ordering
-@dataclass
+@dataclass(frozen=True)
 class Money:
     amount: Decimal
     currency: Currency
