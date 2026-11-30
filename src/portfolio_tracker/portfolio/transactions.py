@@ -5,6 +5,11 @@ from enum import Enum, auto
 
 from portfolio_tracker.portfolio.money import Money
 
+# TODO: - Need to think about how to handle fees on exchange currencies. (fee as the property of Transaction class or add to CashDirection enum (or both))
+#       - How to handle transfers between different accounts of one user
+#       - Maybe in future add validation to datetime to get dates in the same time zone
+#       - Rethink naming of methods and attributes to avoid some misunderstandings
+
 
 class Side(Enum):
     BUY = auto()
@@ -16,20 +21,60 @@ class CashDirection(Enum):
     DEPOSIT = auto()
 
 
-@dataclass
+@dataclass(frozen=True)
 class Transaction:
     date: datetime
     amount: Money  # Full price amount
 
+    def __post_init__(self):
+        if not isinstance(self.date, datetime):
+            raise TypeError("Date must be datetime type")
+        if not isinstance(self.amount, Money):
+            raise TypeError("Amount must be Money type")
+        if not self.amount.amount.is_finite() or self.amount.amount <= 0:
+            raise ValueError(
+                "Amount of money in the Transaction must be a positive finite number"
+            )
 
-@dataclass
+
+@dataclass(frozen=True)
 class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    price: Money  # Price per share
+
+    def __post_init__(self):
+        super().__post_init__()
+
+        if not isinstance(self.ticker, str):
+            raise TypeError("Ticker must be str type")
+
+        object.__setattr__(self, "ticker", self.ticker.strip().upper())
+
+        if not self.ticker:
+            raise ValueError("Ticker cannot be empty")
+        if not isinstance(self.side, Side):
+            raise TypeError("Side of the trade must be Side type")
+        if not isinstance(self.quantity, Decimal):
+            raise TypeError("Quantity of the trade must be Decimal type")
+        if not self.quantity.is_finite() or self.quantity <= 0:
+            raise ValueError("Quantity of the trade must be a positive finite number")
+
+    @property
+    def price_per_share(self) -> Money:
+        """Average price per share (amount / quantity).
+
+        Not rounded: keeps full Decimal precision.
+        !!!Round only for display!!!.
+        """
+        return self.amount / self.quantity
 
 
-@dataclass
+@dataclass(frozen=True)
 class CashTransaction(Transaction):
     type: CashDirection
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.type, CashDirection):
+            raise TypeError("Type must be CashDirection type")
