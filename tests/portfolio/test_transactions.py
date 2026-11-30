@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.transactions import Transaction, Trade, Side
+from portfolio_tracker.portfolio.transactions import Side, Trade, Transaction
 
 
 def test_transaction_create():
