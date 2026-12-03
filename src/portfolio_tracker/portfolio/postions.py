@@ -74,7 +74,9 @@ class Position:
             raise ValueError("All trades must be in the same currency")
 
         # Sorting
-        trades = sorted(trades, key=lambda t: t.date)
+        trades = sorted(
+            trades, key=lambda t: (t.date, t.side != Side.BUY)
+        )
 
         # Starting values
         quantity = Decimal(0)
@@ -118,7 +120,7 @@ class Position:
     def unrealized_pnl(self, actual_price: Money) -> Money:
         if not isinstance(actual_price, Money):
             raise TypeError("Actual price must be Money type")
-        if not actual_price.amount.is_finite() or actual_price.amount <= 0:
+        if not actual_price.amount.is_finite() or actual_price.amount < 0:
             raise ValueError("Actual price must be a positive finite number")
         if actual_price.currency != self.cost_basis.currency:
             raise ValueError("Actual price must be in the same currency as cost basis")
