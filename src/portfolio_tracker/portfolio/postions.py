@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from decimal import Decimal
+from os import name
 
-from portfolio_tracker.portfolio.money import Money, Currency
-from portfolio_tracker.portfolio.transactions import Trade, Side, Transaction
+from portfolio_tracker.portfolio.money import Currency, Money
+from portfolio_tracker.portfolio.transactions import Side, Trade, Transaction
 
 
 class Portfolio:
@@ -14,16 +15,20 @@ class Position:
     ticker: str
     quantity: Decimal  # Quantity of shares
     cost_basis: Money
+    realized_pnl: Money | None = None
 
     def __post_init__(self):
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker must be str type")
 
+        if not name:
+            raise ValueError("Name cannot be empty")
+
         object.__setattr__(self, "ticker", self.ticker.strip().upper())
 
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of shares must be Decimal type")
-        if self.quantity < 0:
+        if self.quantity <= 0:
             raise ValueError("Quantity of shares cannot be negative")
 
         if not isinstance(self.cost_basis, Money):
@@ -48,19 +53,30 @@ class Position:
             raise ValueError("Currencies in trades must be same")
 
         # Sorting
-        sorted(trades, key=lambda t: t.date)
+        trades = sorted(trades, key=lambda t: t.date)
 
         # Starting values
         quantity = Decimal(0)
         currency = trades[0].amount.currency
         cost_basis = Money(Decimal(0), currency)
         ticker = trades[0].ticker
+        realized_pnl = Money(Decimal(0), currency)
 
         # Pass
 
         for trade in trades:
-            quantity += trade.quantity
-            cost_basis += trade.amount
+            if trade.side == Side.BUY:
+                quantity += trade.quantity
+                cost_basis += trade.amount
+            else:
+                if trade.quantity > quantity:
+                    raise ValueError("Cannot sell more shares than held")
+                sold_cost = Money(cost_basis.amount * trade.quantity / quantity, currency)
+                realized_pnl += trade.amount - sold_cost
+                cost_basis -= sold_cost
+                quantity -= trade.quantity
+
+
 
         return cls(ticker, quantity, cost_basis)
 
