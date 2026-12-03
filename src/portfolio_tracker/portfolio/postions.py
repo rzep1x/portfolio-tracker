@@ -106,5 +106,14 @@ class Position:
         return self.cost_basis / self.quantity
 
     @property
-    def unrealized_pnl(self):
-        return
+    def unrealized_pnl(self, actual_price: Money):
+        if not isinstance(actual_price, Money):
+            raise TypeError("Actual price must be Money type")
+        if actual_price.amount <= 0 or not actual_price.amount.is_finite():
+            raise ValueError("Actual price must be positive")
+        if actual_price.currency != self.cost_basis.currency:
+            raise ValueError("Actual price and cost basis must be in same currency")
+
+        return Money(actual_price.amount * self.quantity, actual_price.currency) - self.cost_basis
+
+
