@@ -121,7 +121,7 @@ class Position:
         if not isinstance(actual_price, Money):
             raise TypeError("Actual price must be Money type")
         if not actual_price.amount.is_finite() or actual_price.amount < 0:
-            raise ValueError("Actual price must be a positive finite number")
+            raise ValueError("Actual price must be a non-negative finite number")
         if actual_price.currency != self.cost_basis.currency:
             raise ValueError("Actual price must be in the same currency as cost basis")
 
