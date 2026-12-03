@@ -17,6 +17,8 @@ class Position:
     realized_pnl: Money | None = None
 
     def __post_init__(self):
+
+        # Ticker validation:
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker must be str type")
 
@@ -25,20 +27,23 @@ class Position:
         if not self.ticker:
             raise ValueError("Ticker cannot be empty")
 
+        # Quantity Validation
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of shares must be Decimal type")
         if self.quantity < 0:
             raise ValueError("Quantity of shares cannot be negative")
 
+        # Cost basis validation
         if not isinstance(self.cost_basis, Money):
             raise TypeError("Cost basis must be Money type")
         if self.cost_basis.amount < 0:
             raise ValueError("Cost basis cannot be negative")
 
-        # Closed position:
+        # Closed position validation: quantity and cost basis amount must be both zero ot positive
         if (self.quantity == 0) != (self.cost_basis.amount == 0):
             raise ValueError("Quantity and cost basis must both be zero or both positive")
 
+        # Realized PnL validation
         if self.realized_pnl is None:
             object.__setattr__(self, "realized_pnl", Money(Decimal(0), self.cost_basis.currency))
 
@@ -100,3 +105,7 @@ class Position:
         if self.quantity == Decimal(0):
             return None
         return self.cost_basis / self.quantity
+
+    @property
+    def unrealized_pnl(self):
+        return
