@@ -103,6 +103,29 @@ def test_rmul_money_with_int():
     assert m2.amount == Decimal("60.45")
 
 
+def test_mul_money_with_decimal():
+    m1 = Money(Decimal("20.15"), Currency.USD)
+
+    m2 = m1 * Decimal("0.5")
+    assert m2.currency == Currency.USD
+    assert m2.amount == Decimal("10.075")
+
+
+def test_rmul_money_with_decimal():
+    m1 = Money(Decimal("20.15"), Currency.USD)
+
+    m2 = Decimal("0.5") * m1
+    assert m2.currency == Currency.USD
+    assert m2.amount == Decimal("10.075")
+
+
+def test_mul_money_with_float():
+    m1 = Money(Decimal("20.15"), Currency.USD)
+
+    with pytest.raises(TypeError):
+        m1 * 0.5
+
+
 def test_mul_money_with_money():
     m1 = Money(Decimal("20.15"), Currency.PLN)
     m2 = Money(Decimal("10.20"), Currency.PLN)
