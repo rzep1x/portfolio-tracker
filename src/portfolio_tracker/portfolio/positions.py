@@ -71,7 +71,12 @@ class Position:
         if len(currencies) != 1:
             raise ValueError("All trades must be in the same currency")
 
-        # Sorting
+        # Sort by date only. Stable sort: same-date trades keep the user's order.
+        # No BUY-before-SELL tie-break on purpose: a same-day SELL before BUY can be
+        # real, and reordering it would silently falsify the history.
+        # So the given order is trusted. If it is wrong (e.g. dates without time),
+        # this fails only when a SELL exceeds the shares held; otherwise realized
+        # PnL and cost basis are computed from that order without any error.
         trades = sorted(trades, key=lambda t: t.date)
 
         # Starting values
@@ -88,7 +93,10 @@ class Position:
                 cost_basis += trade.amount
             elif trade.side == Side.SELL:
                 if trade.quantity > quantity:
-                    raise ValueError("Cannot sell more shares than held")
+                    raise ValueError(
+                        f"Cannot sell {trade.quantity} {ticker} on {trade.date}: "
+                        f"only {quantity} held"
+                    )
                 if trade.quantity == quantity:
                     # Selling everything: take the whole cost to avoid rounding leftovers
                     sold_cost = cost_basis
