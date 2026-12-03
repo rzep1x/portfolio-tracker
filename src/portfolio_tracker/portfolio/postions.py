@@ -79,8 +79,7 @@ class Position:
         ticker = trades[0].ticker
         realized_pnl = Money(Decimal(0), currency)
 
-        # Pass
-
+        # Position builder
         for trade in trades:
             if trade.side == Side.BUY:
                 quantity += trade.quantity
