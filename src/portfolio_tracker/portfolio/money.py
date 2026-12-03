@@ -2,7 +2,7 @@ import functools
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from types import NotImplementedType
+from typing import overload
 
 
 class Currency(StrEnum):
@@ -47,9 +47,13 @@ class Money:
     def __rmul__(self, other: int):
         return self.__mul__(other)
 
-    def __truediv__(
-        self, other: Money | int | Decimal
-    ) -> NotImplementedType | Money | Decimal | None:
+    @overload
+    def __truediv__(self, other: Money) -> Decimal: ...
+
+    @overload
+    def __truediv__(self, other: int | Decimal) -> Money: ...
+
+    def __truediv__(self, other: Money | int | Decimal) ->  Money | Decimal:
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 

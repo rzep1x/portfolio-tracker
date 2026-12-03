@@ -109,6 +109,9 @@ class Position:
     def average_cost(self) -> Money | None:
         if self.quantity == Decimal(0):
             return None
+        # PyCharm bug: Type hints and overload are correct in both files
+        # I had to disable inspection for this statement
+        # noinspection bad-return
         return self.cost_basis / self.quantity
 
 
