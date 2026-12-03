@@ -329,3 +329,147 @@ def test_position_from_trades_buy_after_closing():
     assert p.cost_basis == Money(Decimal("150"), Currency.USD)
     assert p.average_cost == Money(Decimal("150"), Currency.USD)
     assert p.realized_pnl == Money(Decimal("100"), Currency.USD)
+
+
+def test_position_quantity_nan():
+    m = Money(Decimal("192.16"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("NaN"), m)
+
+
+def test_position_quantity_infinite():
+    m = Money(Decimal("192.16"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("Infinity"), m)
+
+
+def test_position_cost_basis_nan():
+    m = Money(Decimal("NaN"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("0.4762"), m)
+
+
+def test_position_cost_basis_infinite():
+    m = Money(Decimal("Infinity"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("0.4762"), m)
+
+
+def test_position_realized_pnl_nan():
+    m = Money(Decimal("192.16"), Currency.USD)
+    pnl = Money(Decimal("NaN"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("0.4762"), m, pnl)
+
+
+def test_position_realized_pnl_infinite():
+    m = Money(Decimal("192.16"), Currency.USD)
+    pnl = Money(Decimal("-Infinity"), Currency.USD)
+    with pytest.raises(ValueError):
+        Position("NVDA", Decimal("0.4762"), m, pnl)
+
+
+def test_position_from_trades_same_date_sell_listed_before_buy():
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(150), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    t1 = Trade(date, a1, "NVDA", Decimal(2), Side.BUY)
+    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.SELL)
+
+    p = Position.from_trades([t2, t1])
+
+    assert p.quantity == Decimal(1)
+    assert p.cost_basis == Money(Decimal(100), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(50), Currency.USD)
+
+
+def test_position_unrealized_pnl_profit():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(200), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal(100), Currency.USD)
+
+
+def test_position_unrealized_pnl_loss():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(100), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal(-100), Currency.USD)
+
+
+def test_position_unrealized_pnl_price_equal_to_average_cost():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(150), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal(0), Currency.USD)
+
+
+def test_position_unrealized_pnl_price_zero():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(0), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal(-300), Currency.USD)
+
+
+def test_position_unrealized_pnl_fractional_quantity():
+    m = Money(Decimal("192.16"), Currency.USD)
+    p = Position("NVDA", Decimal("0.5"), m)
+    price = Money(Decimal(400), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal("7.84"), Currency.USD)
+
+
+def test_position_closed_unrealized_pnl_is_zero():
+    m = Money(Decimal(0), Currency.USD)
+    p = Position("NVDA", Decimal(0), m)
+    price = Money(Decimal(200), Currency.USD)
+
+    assert p.unrealized_pnl(price) == Money(Decimal(0), Currency.USD)
+
+
+def test_position_unrealized_pnl_wrong_price_type():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+
+    with pytest.raises(TypeError):
+        p.unrealized_pnl(Decimal(200))
+
+
+def test_position_unrealized_pnl_negative_price():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(-200), Currency.USD)
+
+    with pytest.raises(ValueError):
+        p.unrealized_pnl(price)
+
+
+def test_position_unrealized_pnl_nan_price():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal("NaN"), Currency.USD)
+
+    with pytest.raises(ValueError):
+        p.unrealized_pnl(price)
+
+
+def test_position_unrealized_pnl_infinite_price():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal("Infinity"), Currency.USD)
+
+    with pytest.raises(ValueError):
+        p.unrealized_pnl(price)
+
+
+def test_position_unrealized_pnl_different_currency():
+    m = Money(Decimal(300), Currency.USD)
+    p = Position("NVDA", Decimal(2), m)
+    price = Money(Decimal(200), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        p.unrealized_pnl(price)
