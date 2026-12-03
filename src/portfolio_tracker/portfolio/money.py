@@ -39,12 +39,12 @@ class Money:
         self._require_same_currency(other)
         return Money(self.amount - other.amount, self.currency)
 
-    def __mul__(self, other: int) -> Money:
-        if not isinstance(other, int):
+    def __mul__(self, other: int | Decimal) -> Money:
+        if not isinstance(other, (int, Decimal)):
             return NotImplemented
         return Money(self.amount * other, self.currency)
 
-    def __rmul__(self, other: int):
+    def __rmul__(self, other: int | Decimal):
         return self.__mul__(other)
 
     @overload
