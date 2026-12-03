@@ -125,7 +125,4 @@ class Position:
         if actual_price.currency != self.cost_basis.currency:
             raise ValueError("Actual price must be in the same currency as cost basis")
 
-        return (
-            Money(actual_price.amount * self.quantity, actual_price.currency)
-            - self.cost_basis
-        )
+        return actual_price * self.quantity - self.cost_basis
