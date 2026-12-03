@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
-from os import name
 
-from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.transactions import Side, Trade, Transaction
+from portfolio_tracker.portfolio.money import Money
+from portfolio_tracker.portfolio.transactions import Side, Trade
 
 
 class Portfolio:
@@ -21,22 +20,35 @@ class Position:
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker must be str type")
 
-        if not name:
-            raise ValueError("Name cannot be empty")
-
         object.__setattr__(self, "ticker", self.ticker.strip().upper())
+
+        if not self.ticker:
+            raise ValueError("Ticker cannot be empty")
 
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of shares must be Decimal type")
-        if self.quantity <= 0:
+        if self.quantity < 0:
             raise ValueError("Quantity of shares cannot be negative")
 
         if not isinstance(self.cost_basis, Money):
             raise TypeError("Cost basis must be Money type")
-        if self.cost_basis.amount <= 0:
-            raise ValueError("Cost basis amount must be positive")
-    
-    
+        if self.cost_basis.amount < 0:
+            raise ValueError("Cost basis cannot be negative")
+
+        # Closed position:
+        if (self.quantity == 0) != (self.cost_basis.amount == 0):
+            raise ValueError("Quantity and cost basis must both be zero or both positive")
+
+        if self.realized_pnl is None:
+            object.__setattr__(self, "realized_pnl", Money(Decimal(0), self.cost_basis.currency))
+
+        if not isinstance(self.realized_pnl, Money):
+            raise TypeError("Realized PnL must be Money type")
+
+        if self.realized_pnl.currency != self.cost_basis.currency:
+            raise ValueError("Realized Pnl must be in the same currency as cost basis")
+
+
     @classmethod
     def from_trades(cls, trades: list[Trade]):
 
@@ -71,15 +83,20 @@ class Position:
             else:
                 if trade.quantity > quantity:
                     raise ValueError("Cannot sell more shares than held")
-                sold_cost = Money(cost_basis.amount * trade.quantity / quantity, currency)
+                if trade.quantity == quantity:
+                    # Selling everything:
+                    sold_cost = cost_basis
+                else:
+                    sold_cost = Money(cost_basis.amount * trade.quantity / quantity, currency)
+
                 realized_pnl += trade.amount - sold_cost
                 cost_basis -= sold_cost
                 quantity -= trade.quantity
 
-
-
-        return cls(ticker, quantity, cost_basis)
+        return cls(ticker, quantity, cost_basis, realized_pnl)
 
     @property
     def average_cost(self):
+        if self.quantity == Decimal(0):
+            return None
         return self.cost_basis / self.quantity
