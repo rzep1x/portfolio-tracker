@@ -38,7 +38,7 @@ def test_position_wrong_quantity_type():
 def test_position_negative_quantity():
     m = Money(Decimal("192.16"), Currency.USD)
     with pytest.raises(ValueError):
-        Position("NVDA", Decimal("-1"), m)
+        Position("NVDA", Decimal(-1), m)
 
 
 def test_position_wrong_cost_basis_type():
@@ -67,10 +67,10 @@ def test_position_is_frozen():
 
 
 def test_position_average_cost():
-    m = Money(Decimal("300"), Currency.USD)
+    m = Money(Decimal(300), Currency.USD)
     p = Position("NVDA", Decimal(2), m)
 
-    assert p.average_cost == Money(Decimal("150"), Currency.USD)
+    assert p.average_cost == Money(Decimal(150), Currency.USD)
 
 
 def test_position_from_trades_one_trade():
@@ -86,8 +86,8 @@ def test_position_from_trades_one_trade():
 
 
 def test_position_from_trades_two_trades():
-    a1 = Money(Decimal("100"), Currency.USD)
-    a2 = Money(Decimal("200"), Currency.USD)
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(200), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(1), Side.BUY)
@@ -97,8 +97,8 @@ def test_position_from_trades_two_trades():
 
     assert p.ticker == "NVDA"
     assert p.quantity == Decimal(2)
-    assert p.cost_basis == Money(Decimal("300"), Currency.USD)
-    assert p.average_cost == Money(Decimal("150"), Currency.USD)
+    assert p.cost_basis == Money(Decimal(300), Currency.USD)
+    assert p.average_cost == Money(Decimal(150), Currency.USD)
 
 
 def test_position_from_trades_empty_list():
@@ -107,7 +107,7 @@ def test_position_from_trades_empty_list():
 
 
 def test_position_from_trades_different_tickers():
-    a = Money(Decimal("100"), Currency.USD)
+    a = Money(Decimal(100), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     t1 = Trade(date, a, "NVDA", Decimal(1), Side.BUY)
     t2 = Trade(date, a, "AAPL", Decimal(1), Side.BUY)
@@ -117,8 +117,8 @@ def test_position_from_trades_different_tickers():
 
 
 def test_position_from_trades_different_currencies():
-    a1 = Money(Decimal("100"), Currency.USD)
-    a2 = Money(Decimal("100"), Currency.PLN)
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(100), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     t1 = Trade(date, a1, "NVDA", Decimal(1), Side.BUY)
     t2 = Trade(date, a2, "NVDA", Decimal(1), Side.BUY)
@@ -148,7 +148,7 @@ def test_position_realized_pnl_default_is_zero():
 
 def test_position_realized_pnl_can_be_negative():
     m = Money(Decimal("192.16"), Currency.USD)
-    pnl = Money(Decimal("-50"), Currency.USD)
+    pnl = Money(Decimal(-50), Currency.USD)
     p = Position("NVDA", Decimal("0.4762"), m, pnl)
 
     assert p.realized_pnl == pnl
@@ -157,18 +157,18 @@ def test_position_realized_pnl_can_be_negative():
 def test_position_wrong_realized_pnl_type():
     m = Money(Decimal("192.16"), Currency.USD)
     with pytest.raises(TypeError):
-        Position("NVDA", Decimal("0.4762"), m, Decimal("50"))
+        Position("NVDA", Decimal("0.4762"), m, Decimal(50))
 
 
 def test_position_realized_pnl_different_currency():
     m = Money(Decimal("192.16"), Currency.USD)
-    pnl = Money(Decimal("50"), Currency.PLN)
+    pnl = Money(Decimal(50), Currency.PLN)
     with pytest.raises(ValueError):
         Position("NVDA", Decimal("0.4762"), m, pnl)
 
 
 def test_position_from_trades_only_buys_realized_pnl_is_zero():
-    a = Money(Decimal("100"), Currency.USD)
+    a = Money(Decimal(100), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     t = Trade(date, a, "NVDA", Decimal(1), Side.BUY)
 
@@ -178,9 +178,9 @@ def test_position_from_trades_only_buys_realized_pnl_is_zero():
 
 
 def test_position_from_trades_sell_with_profit():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("400"), Currency.USD)
-    a3 = Money(Decimal("300"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(400), Currency.USD)
+    a3 = Money(Decimal(300), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
@@ -191,14 +191,14 @@ def test_position_from_trades_sell_with_profit():
     p = Position.from_trades([t1, t2, t3])
 
     assert p.quantity == Decimal(3)
-    assert p.cost_basis == Money(Decimal("450"), Currency.USD)
-    assert p.average_cost == Money(Decimal("150"), Currency.USD)
-    assert p.realized_pnl == Money(Decimal("150"), Currency.USD)
+    assert p.cost_basis == Money(Decimal(450), Currency.USD)
+    assert p.average_cost == Money(Decimal(150), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(150), Currency.USD)
 
 
 def test_position_from_trades_sell_with_loss():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("50"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(50), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
@@ -207,13 +207,13 @@ def test_position_from_trades_sell_with_loss():
     p = Position.from_trades([t1, t2])
 
     assert p.quantity == Decimal(1)
-    assert p.cost_basis == Money(Decimal("100"), Currency.USD)
-    assert p.realized_pnl == Money(Decimal("-50"), Currency.USD)
+    assert p.cost_basis == Money(Decimal(100), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(-50), Currency.USD)
 
 
 def test_position_from_trades_sell_more_than_held():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("300"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(300), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
@@ -224,8 +224,8 @@ def test_position_from_trades_sell_more_than_held():
 
 
 def test_position_from_trades_sell_before_buy():
-    a1 = Money(Decimal("100"), Currency.USD)
-    a2 = Money(Decimal("200"), Currency.USD)
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(200), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(1), Side.SELL)
@@ -236,8 +236,8 @@ def test_position_from_trades_sell_before_buy():
 
 
 def test_position_from_trades_unsorted_trades():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("150"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(150), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
@@ -246,7 +246,7 @@ def test_position_from_trades_unsorted_trades():
     p = Position.from_trades([t2, t1])
 
     assert p.quantity == Decimal(1)
-    assert p.cost_basis == Money(Decimal("100"), Currency.USD)
+    assert p.cost_basis == Money(Decimal(100), Currency.USD)
 
 
 def test_position_closed_create():
@@ -272,15 +272,15 @@ def test_position_closed_average_cost_is_none():
 
 def test_position_closed_keeps_realized_pnl():
     m = Money(Decimal(0), Currency.USD)
-    pnl = Money(Decimal("100"), Currency.USD)
+    pnl = Money(Decimal(100), Currency.USD)
     p = Position("NVDA", Decimal(0), m, pnl)
 
     assert p.realized_pnl == pnl
 
 
 def test_position_from_trades_sell_all():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("300"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(300), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
@@ -290,14 +290,14 @@ def test_position_from_trades_sell_all():
 
     assert p.quantity == Decimal(0)
     assert p.cost_basis == Money(Decimal(0), Currency.USD)
-    assert p.realized_pnl == Money(Decimal("100"), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(100), Currency.USD)
     assert p.average_cost is None
 
 
 def test_position_from_trades_sell_all_in_parts():
-    a1 = Money(Decimal("100"), Currency.USD)
-    a2 = Money(Decimal("50"), Currency.USD)
-    a3 = Money(Decimal("100"), Currency.USD)
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(50), Currency.USD)
+    a3 = Money(Decimal(100), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
@@ -309,13 +309,13 @@ def test_position_from_trades_sell_all_in_parts():
 
     assert p.quantity == Decimal(0)
     assert p.cost_basis == Money(Decimal(0), Currency.USD)
-    assert p.realized_pnl == Money(Decimal("50"), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(50), Currency.USD)
 
 
 def test_position_from_trades_buy_after_closing():
-    a1 = Money(Decimal("200"), Currency.USD)
-    a2 = Money(Decimal("300"), Currency.USD)
-    a3 = Money(Decimal("150"), Currency.USD)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(300), Currency.USD)
+    a3 = Money(Decimal(150), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
@@ -326,9 +326,9 @@ def test_position_from_trades_buy_after_closing():
     p = Position.from_trades([t1, t2, t3])
 
     assert p.quantity == Decimal(1)
-    assert p.cost_basis == Money(Decimal("150"), Currency.USD)
-    assert p.average_cost == Money(Decimal("150"), Currency.USD)
-    assert p.realized_pnl == Money(Decimal("100"), Currency.USD)
+    assert p.cost_basis == Money(Decimal(150), Currency.USD)
+    assert p.average_cost == Money(Decimal(150), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(100), Currency.USD)
 
 
 def test_position_quantity_nan():

@@ -53,7 +53,7 @@ class Money:
     @overload
     def __truediv__(self, other: int | Decimal) -> Money: ...
 
-    def __truediv__(self, other: Money | int | Decimal) ->  Money | Decimal:
+    def __truediv__(self, other: Money | int | Decimal) -> Money | Decimal:
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 

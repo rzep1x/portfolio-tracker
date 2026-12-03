@@ -74,9 +74,7 @@ class Position:
             raise ValueError("All trades must be in the same currency")
 
         # Sorting
-        trades = sorted(
-            trades, key=lambda t: (t.date, t.side != Side.BUY)
-        )
+        trades = sorted(trades, key=lambda t: (t.date, t.side != Side.BUY))
 
         # Starting values
         quantity = Decimal(0)
@@ -115,7 +113,6 @@ class Position:
         # I had to disable inspection for this statement
         # noinspection bad-return
         return self.cost_basis / self.quantity
-
 
     def unrealized_pnl(self, actual_price: Money) -> Money:
         if not isinstance(actual_price, Money):
