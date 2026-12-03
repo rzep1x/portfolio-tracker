@@ -88,7 +88,7 @@ class Position:
             if trade.side == Side.BUY:
                 quantity += trade.quantity
                 cost_basis += trade.amount
-            else:
+            elif trade.side == Side.SELL:
                 if trade.quantity > quantity:
                     raise ValueError("Cannot sell more shares than held")
                 if trade.quantity == quantity:
