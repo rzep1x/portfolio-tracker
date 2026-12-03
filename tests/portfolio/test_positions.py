@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.postions import Position
+from portfolio_tracker.portfolio.positions import Position
 from portfolio_tracker.portfolio.transactions import Side, Trade
 
 
@@ -247,6 +247,31 @@ def test_position_from_trades_unsorted_trades():
 
     assert p.quantity == Decimal(1)
     assert p.cost_basis == Money(Decimal(100), Currency.USD)
+
+
+def test_position_from_trades_same_date_buy_then_sell():
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(120), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    t1 = Trade(date, a1, "NVDA", Decimal(1), Side.BUY)
+    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.SELL)
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.quantity == Decimal(0)
+    assert p.cost_basis == Money(Decimal(0), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(20), Currency.USD)
+
+
+def test_position_from_trades_same_date_sell_then_buy():
+    a1 = Money(Decimal(120), Currency.USD)
+    a2 = Money(Decimal(100), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    t1 = Trade(date, a1, "NVDA", Decimal(1), Side.SELL)
+    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.BUY)
+
+    with pytest.raises(ValueError):
+        Position.from_trades([t1, t2])
 
 
 def test_position_closed_create():
