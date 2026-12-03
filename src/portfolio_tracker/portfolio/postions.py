@@ -74,7 +74,7 @@ class Position:
             raise ValueError("All trades must be in the same currency")
 
         # Sorting
-        trades = sorted(trades, key=lambda t: (t.date, t.side != Side.BUY))
+        trades = sorted(trades, key=lambda t: t.date)
 
         # Starting values
         quantity = Decimal(0)

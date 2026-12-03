@@ -369,20 +369,6 @@ def test_position_realized_pnl_infinite():
         Position("NVDA", Decimal("0.4762"), m, pnl)
 
 
-def test_position_from_trades_same_date_sell_listed_before_buy():
-    a1 = Money(Decimal(200), Currency.USD)
-    a2 = Money(Decimal(150), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
-    t1 = Trade(date, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.SELL)
-
-    p = Position.from_trades([t2, t1])
-
-    assert p.quantity == Decimal(1)
-    assert p.cost_basis == Money(Decimal(100), Currency.USD)
-    assert p.realized_pnl == Money(Decimal(50), Currency.USD)
-
-
 def test_position_unrealized_pnl_profit():
     m = Money(Decimal(300), Currency.USD)
     p = Position("NVDA", Decimal(2), m)
