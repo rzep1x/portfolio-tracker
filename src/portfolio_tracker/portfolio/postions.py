@@ -103,6 +103,9 @@ class Position:
                 cost_basis -= sold_cost
                 quantity -= trade.quantity
 
+            else:
+                raise ValueError(f"Unsupported trade side: {trade.side}")
+
         return cls(ticker, quantity, cost_basis, realized_pnl)
 
     @property
