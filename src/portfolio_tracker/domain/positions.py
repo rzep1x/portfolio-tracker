@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from portfolio_tracker.portfolio.money import Money
-from portfolio_tracker.portfolio.transactions import Side, Trade
+from portfolio_tracker.domain.money import Money
+from portfolio_tracker.domain.transactions import Side, Trade
 
 # TODO: Implement fee and think how to handle it in Transaction/Position class
 

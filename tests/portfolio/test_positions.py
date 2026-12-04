@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.positions import Position
-from portfolio_tracker.portfolio.transactions import Side, Trade
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.positions import Position
+from portfolio_tracker.domain.transactions import Side, Trade
 
 
 def test_position_create():

@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.positions import Position
-from portfolio_tracker.portfolio.transactions import (
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.positions import Position
+from portfolio_tracker.domain.transactions import (
     CashDirection,
     CashTransaction,
     Side,

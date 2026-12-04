@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from portfolio_tracker.portfolio.money import Currency, Money
+from portfolio_tracker.domain.money import Currency, Money
 
 
 def test_money_create_typical():

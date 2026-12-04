@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.transactions import (
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.transactions import (
     CashDirection,
     CashTransaction,
     Side,
