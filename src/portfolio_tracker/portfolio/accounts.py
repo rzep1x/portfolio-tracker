@@ -108,35 +108,25 @@ class Account:
         return cls(info, positions, cash_balance)
 
     def __post_init__(self):
-        # Info validation:
+        # Info validation
         if not isinstance(self.info, AccountInfo):
-            raise TypeError("Info about account must be AccountInfo type")
-
-        # Positions validation:
+            raise TypeError("Account info in account must be AccountInfo type")
+        # Positions proper instance validation
         if not isinstance(self.positions, dict):
             raise TypeError("Positions in account must be dict type")
-
-        if any(not isinstance(ticker, str) for ticker in self.positions):
-            raise TypeError("Every key (ticker) in positions dict must be str type")
-
-        if any(
-            not isinstance(position, Position) for position in self.positions.values()
-        ):
-            raise TypeError(
-                "Every value (position) in positions dict must be Position type"
-            )
-
-        if any(
-            ticker != position.ticker for ticker, position in self.positions.items()
-        ):
-            raise ValueError("Every key (ticker) must match value (position) ticker")
-
-        # Cash balance validation:
+        # Cash balance validation
         if not isinstance(self.cash_balance, Money):
-            raise TypeError("Cash balance in the account must be Money type")
-
+            raise TypeError("Cash balance in account must  be Monet type")
         if self.cash_balance.currency != self.info.currency:
-            raise ValueError("Cash balance currency must match currency given in info")
-
+            raise ValueError("Currency of cash balance must be same as currency in info")
         if not self.cash_balance.amount.is_finite():
-            raise ValueError("Cash balance amount must be finite number")
+            raise ValueError("Cash balance amount in the account must be finite number")
+
+
+        for ticker, position in self.positions.items():
+            if not isinstance(ticker, str):
+                raise TypeError("Every key (ticker) in positions dict must be str type")
+            if not isinstance(position, Position):
+                raise TypeError("Every value (position) in positions dict must be Position type")
+            if ticker != position.ticker:
+                raise ValueError("Every key (ticker) must match value (position) ticker")
