@@ -86,10 +86,10 @@ class Account:
                     cash_balance -= transaction.settlement_amount
                 elif transaction.side == Side.SELL:
                     cash_balance += transaction.settlement_amount
-                else: # Room for more Side
+                else:  # Room for more Side
                     raise ValueError("Unsupported Side for Trade transaction")
 
-            else: # CashTransaction
+            else:  # CashTransaction
                 if transaction.amount.currency != info.currency:
                     raise ValueError(
                         f"Cash transaction: {transaction.amount} {transaction.type} on {transaction.date} "
@@ -104,7 +104,10 @@ class Account:
                 else:
                     raise ValueError("Unsupported CashDirection in Cash transaction")
 
-        positions = {ticker: Position.from_trades(trades) for ticker, trades in trades_by_ticker.items()}
+        positions = {
+            ticker: Position.from_trades(trades)
+            for ticker, trades in trades_by_ticker.items()
+        }
         return cls(info, positions, cash_balance)
 
     def __post_init__(self):
@@ -118,15 +121,20 @@ class Account:
         if not isinstance(self.cash_balance, Money):
             raise TypeError("Cash balance in account must  be Monet type")
         if self.cash_balance.currency != self.info.currency:
-            raise ValueError("Currency of cash balance must be same as currency in info")
+            raise ValueError(
+                "Currency of cash balance must be same as currency in info"
+            )
         if not self.cash_balance.amount.is_finite():
             raise ValueError("Cash balance amount in the account must be finite number")
-
 
         for ticker, position in self.positions.items():
             if not isinstance(ticker, str):
                 raise TypeError("Every key (ticker) in positions dict must be str type")
             if not isinstance(position, Position):
-                raise TypeError("Every value (position) in positions dict must be Position type")
+                raise TypeError(
+                    "Every value (position) in positions dict must be Position type"
+                )
             if ticker != position.ticker:
-                raise ValueError("Every key (ticker) must match value (position) ticker")
+                raise ValueError(
+                    "Every key (ticker) must match value (position) ticker"
+                )
