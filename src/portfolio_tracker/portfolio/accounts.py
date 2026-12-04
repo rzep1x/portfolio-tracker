@@ -55,6 +55,35 @@ class Account:
     positions: dict[str, Position]
     cash_balance: Money
 
+    def __post_init__(self):
+        # Info validation
+        if not isinstance(self.info, AccountInfo):
+            raise TypeError("Account info in account must be AccountInfo type")
+        # Positions proper instance validation
+        if not isinstance(self.positions, dict):
+            raise TypeError("Positions in account must be dict type")
+        # Cash balance validation
+        if not isinstance(self.cash_balance, Money):
+            raise TypeError("Cash balance in account must be Money type")
+        if self.cash_balance.currency != self.info.currency:
+            raise ValueError(
+                "Currency of cash balance must be same as currency in info"
+            )
+        if not self.cash_balance.amount.is_finite():
+            raise ValueError("Cash balance amount in the account must be finite number")
+
+        for ticker, position in self.positions.items():
+            if not isinstance(ticker, str):
+                raise TypeError("Every key (ticker) in positions dict must be str type")
+            if not isinstance(position, Position):
+                raise TypeError(
+                    "Every value (position) in positions dict must be Position type"
+                )
+            if ticker != position.ticker:
+                raise ValueError(
+                    "Every key (ticker) must match value (position) ticker"
+                )
+
     @classmethod
     def from_transactions(
         cls, info: AccountInfo, transactions: list[Transaction]
@@ -108,32 +137,3 @@ class Account:
             for ticker, trades in trades_by_ticker.items()
         }
         return cls(info, positions, cash_balance)
-
-    def __post_init__(self):
-        # Info validation
-        if not isinstance(self.info, AccountInfo):
-            raise TypeError("Account info in account must be AccountInfo type")
-        # Positions proper instance validation
-        if not isinstance(self.positions, dict):
-            raise TypeError("Positions in account must be dict type")
-        # Cash balance validation
-        if not isinstance(self.cash_balance, Money):
-            raise TypeError("Cash balance in account must be Money type")
-        if self.cash_balance.currency != self.info.currency:
-            raise ValueError(
-                "Currency of cash balance must be same as currency in info"
-            )
-        if not self.cash_balance.amount.is_finite():
-            raise ValueError("Cash balance amount in the account must be finite number")
-
-        for ticker, position in self.positions.items():
-            if not isinstance(ticker, str):
-                raise TypeError("Every key (ticker) in positions dict must be str type")
-            if not isinstance(position, Position):
-                raise TypeError(
-                    "Every value (position) in positions dict must be Position type"
-                )
-            if ticker != position.ticker:
-                raise ValueError(
-                    "Every key (ticker) must match value (position) ticker"
-                )
