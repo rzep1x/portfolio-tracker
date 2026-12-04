@@ -34,8 +34,6 @@ class AccountInfo:
         if self.id <= 0:
             raise ValueError("ID of the account must be positive")
 
-
-
         # Name validation
         if not isinstance(self.name, str):
             raise TypeError("Name of the account must be str type")
@@ -58,7 +56,9 @@ class Account:
     cash_balance: Money
 
     @classmethod
-    def from_transactions(cls, info: AccountInfo, transactions: list[Transaction]) -> Account:
+    def from_transactions(
+        cls, info: AccountInfo, transactions: list[Transaction]
+    ) -> Account:
         # Validation: check if every transaction have correct account_id
         if any(transaction.account_id != info.id for transaction in transactions):
             raise ValueError("Transaction does not belong to this account")
@@ -84,7 +84,7 @@ class Account:
                 raise TypeError("Unsupported transaction type")
 
         # Group transaction by ticker and create cash balance
-        trades_by_ticker= defaultdict(list)
+        trades_by_ticker = defaultdict(list)
         cash_balance = Money(Decimal(0), info.currency)
         for transaction in transactions:
             if isinstance(transaction, Trade):
@@ -97,17 +97,20 @@ class Account:
                 else:
                     raise ValueError(f"Unsupported side in trade: {transaction.side}")
 
-
             elif isinstance(transaction, CashTransaction):
                 if transaction.type == CashDirection.DEPOSIT:
                     cash_balance += transaction.amount
                 elif transaction.type == CashDirection.WITHDRAW:
                     cash_balance -= transaction.amount
                 else:
-                    raise ValueError(f"Unsupported Cash Direction in cash transaction: {transaction.type}")
+                    raise ValueError(
+                        f"Unsupported Cash Direction in cash transaction: {transaction.type}"
+                    )
 
-
-        positions = {ticker: Position.from_trades(group) for ticker, group in trades_by_ticker.items()}
+        positions = {
+            ticker: Position.from_trades(group)
+            for ticker, group in trades_by_ticker.items()
+        }
 
         return cls(info, positions, cash_balance)
 
@@ -121,16 +124,18 @@ class Account:
             raise TypeError("Positions in account must be dict type")
 
         if any(not isinstance(ticker, str) for ticker in self.positions):
-            raise TypeError(
-                "Every key (ticker) in positions dict must be str type"
-            )
+            raise TypeError("Every key (ticker) in positions dict must be str type")
 
-        if any(not isinstance(position, Position) for position in self.positions.values()):
+        if any(
+            not isinstance(position, Position) for position in self.positions.values()
+        ):
             raise TypeError(
                 "Every value (position) in positions dict must be Position type"
             )
 
-        if any(ticker != position.ticker for ticker, position in self.positions.items()):
+        if any(
+            ticker != position.ticker for ticker, position in self.positions.items()
+        ):
             raise ValueError("Every key (ticker) must match value (position) ticker")
 
         # Cash balance validation:
