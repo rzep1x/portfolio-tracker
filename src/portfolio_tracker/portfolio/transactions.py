@@ -27,6 +27,7 @@ class CashDirection(Enum):
 class Transaction:
     date: datetime
     amount: Money  # Full price amount
+    account_id: int
 
     def __post_init__(self):
         if not isinstance(self.date, datetime):
@@ -37,6 +38,12 @@ class Transaction:
             raise ValueError(
                 "Amount of money in the Transaction must be a positive finite number"
             )
+        if not isinstance(self.account_id, int):
+            raise TypeError("Account id of the transaction must be int type")
+        if isinstance(self.account_id, bool):
+            raise TypeError("Account id of the transaction cannot be bool type")
+        if self.account_id <= 0:
+            raise ValueError("Account id of the transaction must be a positive number")
 
 
 @dataclass(frozen=True)
