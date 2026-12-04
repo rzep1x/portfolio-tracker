@@ -79,7 +79,6 @@ class Account:
                         f"Trade: {transaction.quantity} {transaction.ticker} on {transaction.date} "
                         f"have different settlement amount currency ({transaction.settlement_amount.currency}) "
                         f"than account currency {info.currency}"
-                        f""
                     )
                 trades_by_ticker[transaction.ticker].append(transaction)
                 if transaction.side == Side.BUY:
@@ -119,7 +118,7 @@ class Account:
             raise TypeError("Positions in account must be dict type")
         # Cash balance validation
         if not isinstance(self.cash_balance, Money):
-            raise TypeError("Cash balance in account must  be Monet type")
+            raise TypeError("Cash balance in account must be Money type")
         if self.cash_balance.currency != self.info.currency:
             raise ValueError(
                 "Currency of cash balance must be same as currency in info"
