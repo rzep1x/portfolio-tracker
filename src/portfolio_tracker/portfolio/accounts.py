@@ -90,6 +90,8 @@ class Account:
     ) -> Account:
 
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
+        if not isinstance(info, AccountInfo):
+            raise TypeError("Account info in account must be AccountInfo type")
         cash_balance = Money(Decimal(0), info.currency)
 
         for transaction in transactions:
