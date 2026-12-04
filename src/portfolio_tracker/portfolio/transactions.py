@@ -51,7 +51,9 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    settlement_amount: Money  # amount taken from / added to the account, in account currency
+    settlement_amount: (
+        Money  # amount taken from / added to the account, in account currency
+    )
 
     def __post_init__(self):
         super().__post_init__()
@@ -78,11 +80,13 @@ class Trade(Transaction):
         # Settlement_amount validation
         if not isinstance(self.settlement_amount, Money):
             raise TypeError("Settlement amount must be Money type")
-        if not self.settlement_amount.amount.is_finite() or self.settlement_amount.amount <= 0:
+        if (
+            not self.settlement_amount.amount.is_finite()
+            or self.settlement_amount.amount <= 0
+        ):
             raise ValueError(
                 "Settlement amount of money in the Trade must be a positive finite number"
             )
-
 
     @property
     def price_per_share(self) -> Money:
