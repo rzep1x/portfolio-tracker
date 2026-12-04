@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 
 from portfolio_tracker.portfolio.money import Currency, Money
@@ -28,6 +29,12 @@ class AccountInfo:
         # ID validation
         if not isinstance(self.id, int):
             raise TypeError("ID of the account must be int type")
+        if isinstance(self.id, bool):
+            raise TypeError("ID of the account cannot be bool type")
+        if self.id <= 0:
+            raise ValueError("ID of the account must be positive")
+
+
 
         # Name validation
         if not isinstance(self.name, str):
@@ -51,7 +58,7 @@ class Account:
     cash_balance: Money
 
     @classmethod
-    def from_transactions(cls, info: AccountInfo, transactions: list[Transaction]):
+    def from_transactions(cls, info: AccountInfo, transactions: list[Transaction]) -> Account:
         # Validation: check if every transaction have correct account_id
         if any(transaction.account_id != info.id for transaction in transactions):
             raise ValueError("Transaction does not belong to this account")
@@ -78,7 +85,7 @@ class Account:
 
         # Group transaction by ticker and create cash balance
         trades_by_ticker= defaultdict(list)
-        cash_balance = Money(0, info.currency)
+        cash_balance = Money(Decimal(0), info.currency)
         for transaction in transactions:
             if isinstance(transaction, Trade):
                 trades_by_ticker[transaction.ticker].append(transaction)
