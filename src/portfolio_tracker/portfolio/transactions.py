@@ -78,7 +78,7 @@ class Trade(Transaction):
         # Settlement_amount validation
         if not isinstance(self.settlement_amount, Money):
             raise TypeError("Settlement amount must be Money type")
-        if not self.amount.amount.is_finite() or self.amount.amount <= 0:
+        if not self.settlement_amount.amount.is_finite() or self.settlement_amount.amount <= 0:
             raise ValueError(
                 "Settlement amount of money in the Trade must be a positive finite number"
             )
