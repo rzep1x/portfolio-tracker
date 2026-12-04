@@ -150,7 +150,8 @@ def test_trade_create():
     ticker = "NVDA"
     q = Decimal(2)
     s = Side.BUY
-    t = Trade(date, a, acc_id, ticker, q, s)
+    sa = Money(Decimal("1520.96"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
 
     assert t.date == date
     assert t.amount == a
@@ -158,7 +159,105 @@ def test_trade_create():
     assert t.ticker == "NVDA"
     assert t.quantity == q
     assert t.side == Side.BUY
+    assert t.settlement_amount == Money(Decimal("1520.96"), Currency.PLN)
     assert t.price_per_share == Money(Decimal("190.12"), Currency.USD)
+
+
+def test_trade_settlement_amount_same_currency_as_amount():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal(1)
+    s = Side.BUY
+    sa = Money(Decimal("190.12"), Currency.USD)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
+
+    assert t.settlement_amount == a
+
+
+def test_trade_settlement_amount_wrong_type():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+
+    with pytest.raises(TypeError):
+        Trade(date, a, acc_id, ticker, q, s, Decimal("760.48"))
+
+    with pytest.raises(TypeError):
+        Trade(date, a, acc_id, ticker, q, s, 760.48)
+
+    with pytest.raises(TypeError):
+        Trade(date, a, acc_id, ticker, q, s, None)
+
+
+def test_trade_settlement_amount_is_negative():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    sa = Money(Decimal("-760.48"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, acc_id, ticker, q, s, sa)
+
+
+def test_trade_settlement_amount_is_zero():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    sa = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, acc_id, ticker, q, s, sa)
+
+
+def test_trade_settlement_amount_is_nan():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    sa = Money(Decimal("NaN"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, acc_id, ticker, q, s, sa)
+
+
+def test_trade_settlement_amount_is_infinity():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    sa = Money(Decimal("Infinity"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Trade(date, a, acc_id, ticker, q, s, sa)
+
+
+def test_trade_settlement_amount_is_frozen():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal("0.4762")
+    s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
+
+    with pytest.raises(FrozenInstanceError):
+        t.settlement_amount = Money(Decimal(800), Currency.PLN)
 
 
 def test_trade_create_invalid_account_id():
@@ -167,12 +266,13 @@ def test_trade_create_invalid_account_id():
     ticker = "NVDA"
     q = Decimal("0.4762")
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Trade(date, a, "1", ticker, q, s)
+        Trade(date, a, "1", ticker, q, s, sa)
 
     with pytest.raises(ValueError):
-        Trade(date, a, 0, ticker, q, s)
+        Trade(date, a, 0, ticker, q, s, sa)
 
 
 def test_trade_create_empty_ticker():
@@ -182,8 +282,9 @@ def test_trade_create_empty_ticker():
     ticker = ""
     q = Decimal("0.4762")
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(ValueError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_create_wrong_side_type():
@@ -193,8 +294,9 @@ def test_trade_create_wrong_side_type():
     ticker = "NVDA"
     q = Decimal("0.4762")
     s = "BUY"
+    sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(TypeError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_quantity_wrong_type():
@@ -204,8 +306,9 @@ def test_trade_quantity_wrong_type():
     ticker = "NVDA"
     q = 0.4762
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(TypeError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_create_negative_quantity():
@@ -215,9 +318,10 @@ def test_trade_create_negative_quantity():
     ticker = "NVDA"
     q = Decimal("-0.4762")
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_create_quantity_zero():
@@ -227,9 +331,10 @@ def test_trade_create_quantity_zero():
     ticker = "NVDA"
     q = Decimal(0)
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_create_quantity_nan():
@@ -239,9 +344,10 @@ def test_trade_create_quantity_nan():
     ticker = "NVDA"
     q = Decimal("NaN")
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_create_quantity_infinity():
@@ -251,9 +357,10 @@ def test_trade_create_quantity_infinity():
     ticker = "NVDA"
     q = Decimal("Infinity")
     s = Side.BUY
+    sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, a, acc_id, ticker, q, s)
+        Trade(date, a, acc_id, ticker, q, s, sa)
 
 
 def test_trade_ticker_is_upper():
@@ -263,7 +370,8 @@ def test_trade_ticker_is_upper():
     ticker = "nvda"
     q = Decimal("0.4762")
     s = Side.BUY
-    t = Trade(date, a, acc_id, ticker, q, s)
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
 
     assert t.ticker == "NVDA"
 
@@ -275,7 +383,8 @@ def test_trade_is_frozen():
     ticker = "NVDA"
     q = Decimal("0.4762")
     s = Side.BUY
-    t = Trade(date, a, acc_id, ticker, q, s)
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
 
     with pytest.raises(FrozenInstanceError):
         t.ticker = "AAPL"
