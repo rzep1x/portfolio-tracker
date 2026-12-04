@@ -2,7 +2,7 @@ import functools
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from types import NotImplementedType
+from typing import overload
 
 
 class Currency(StrEnum):
@@ -39,17 +39,21 @@ class Money:
         self._require_same_currency(other)
         return Money(self.amount - other.amount, self.currency)
 
-    def __mul__(self, other: int) -> Money:
-        if not isinstance(other, int):
+    def __mul__(self, other: int | Decimal) -> Money:
+        if not isinstance(other, (int, Decimal)):
             return NotImplemented
         return Money(self.amount * other, self.currency)
 
-    def __rmul__(self, other: int):
+    def __rmul__(self, other: int | Decimal):
         return self.__mul__(other)
 
-    def __truediv__(
-        self, other: Money | int | Decimal
-    ) -> NotImplementedType | Money | Decimal | None:
+    @overload
+    def __truediv__(self, other: Money) -> Decimal: ...
+
+    @overload
+    def __truediv__(self, other: int | Decimal) -> Money: ...
+
+    def __truediv__(self, other: Money | int | Decimal) -> Money | Decimal:
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 

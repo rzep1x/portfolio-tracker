@@ -1,0 +1,133 @@
+from dataclasses import dataclass
+from decimal import Decimal
+
+from portfolio_tracker.portfolio.money import Money
+from portfolio_tracker.portfolio.transactions import Side, Trade
+
+# TODO: Implement fee and think how to handle it in Transaction/Position class
+
+
+@dataclass(frozen=True)
+class Position:
+    ticker: str
+    quantity: Decimal  # Quantity of shares
+    cost_basis: Money
+    realized_pnl: Money | None = None
+
+    def __post_init__(self):
+        # Ticker validation
+        if not isinstance(self.ticker, str):
+            raise TypeError("Ticker must be str type")
+
+        object.__setattr__(self, "ticker", self.ticker.strip().upper())
+
+        if not self.ticker:
+            raise ValueError("Ticker cannot be empty")
+
+        # Quantity validation
+        if not isinstance(self.quantity, Decimal):
+            raise TypeError("Quantity of shares must be Decimal type")
+        if not self.quantity.is_finite() or self.quantity < 0:
+            raise ValueError("Quantity of shares must be a non-negative finite number")
+
+        # Cost basis validation
+        if not isinstance(self.cost_basis, Money):
+            raise TypeError("Cost basis must be Money type")
+        if not self.cost_basis.amount.is_finite() or self.cost_basis.amount < 0:
+            raise ValueError("Cost basis amount must be a non-negative finite number")
+
+        # Closed position validation: quantity and cost basis amount must be both zero or positive
+        if (self.quantity == 0) != (self.cost_basis.amount == 0):
+            raise ValueError(
+                "Quantity and cost basis must both be zero or both positive"
+            )
+
+        # Realized PnL validation
+        if self.realized_pnl is None:
+            object.__setattr__(
+                self, "realized_pnl", Money(Decimal(0), self.cost_basis.currency)
+            )
+
+        if not isinstance(self.realized_pnl, Money):
+            raise TypeError("Realized PnL must be Money type")
+
+        if not self.realized_pnl.amount.is_finite():
+            raise ValueError("Realized PnL amount must be a finite number")
+
+        if self.realized_pnl.currency != self.cost_basis.currency:
+            raise ValueError("Realized PnL must be in the same currency as cost basis")
+
+    @classmethod
+    def from_trades(cls, trades: list[Trade]) -> Position:
+        # Validation
+        if not trades:
+            raise ValueError("Trades cannot be empty")
+
+        tickers = {trade.ticker for trade in trades}
+        if len(tickers) != 1:
+            raise ValueError("All trades must have the same ticker")
+
+        currencies = {trade.amount.currency for trade in trades}
+        if len(currencies) != 1:
+            raise ValueError("All trades must be in the same currency")
+
+        # Sort by date only. Stable sort: same-date trades keep the user's order.
+        # No BUY-before-SELL tie-break on purpose: a same-day SELL before BUY can be
+        # real, and reordering it would silently falsify the history.
+        # So the given order is trusted. If it is wrong (e.g. dates without time),
+        # this fails only when a SELL exceeds the shares held; otherwise realized
+        # PnL and cost basis are computed from that order without any error.
+        trades = sorted(trades, key=lambda t: t.date)
+
+        # Starting values
+        quantity = Decimal(0)
+        currency = trades[0].amount.currency
+        cost_basis = Money(Decimal(0), currency)
+        ticker = trades[0].ticker
+        realized_pnl = Money(Decimal(0), currency)
+
+        # Position builder
+        for trade in trades:
+            if trade.side == Side.BUY:
+                quantity += trade.quantity
+                cost_basis += trade.amount
+            elif trade.side == Side.SELL:
+                if trade.quantity > quantity:
+                    raise ValueError(
+                        f"Cannot sell {trade.quantity} {ticker} on {trade.date}: "
+                        f"only {quantity} held"
+                    )
+                if trade.quantity == quantity:
+                    # Selling everything: take the whole cost to avoid rounding leftovers
+                    sold_cost = cost_basis
+                else:
+                    sold_cost = Money(
+                        cost_basis.amount * trade.quantity / quantity, currency
+                    )
+
+                realized_pnl += trade.amount - sold_cost
+                cost_basis -= sold_cost
+                quantity -= trade.quantity
+
+            else:
+                raise ValueError(f"Unsupported trade side: {trade.side}")
+
+        return cls(ticker, quantity, cost_basis, realized_pnl)
+
+    @property
+    def average_cost(self) -> Money | None:
+        if self.quantity == Decimal(0):
+            return None
+        # False positive in PyCharm: the Money.__truediv__ overload returns Money here
+        # noinspection bad-return
+        return self.cost_basis / self.quantity
+
+    def unrealized_pnl(self, actual_price: Money) -> Money:
+        if not isinstance(actual_price, Money):
+            raise TypeError("Actual price must be Money type")
+        if not actual_price.amount.is_finite() or actual_price.amount < 0:
+            raise ValueError("Actual price must be a non-negative finite number")
+        if actual_price.currency != self.cost_basis.currency:
+            raise ValueError("Actual price must be in the same currency as cost basis")
+
+        return actual_price * self.quantity - self.cost_basis
