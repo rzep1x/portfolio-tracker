@@ -6,6 +6,7 @@ import pytest
 
 from portfolio_tracker.portfolio.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.portfolio.money import Currency, Money
+from portfolio_tracker.portfolio.positions import Position
 from portfolio_tracker.portfolio.transactions import (
     CashDirection,
     CashTransaction,
@@ -76,6 +77,122 @@ def test_account_info_is_frozen():
 
     with pytest.raises(FrozenInstanceError):
         info.name = "Other"
+
+
+# Account __post_init__ tests
+
+
+def test_account_create():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    p = Position("NVDA", Decimal(1), Money(Decimal("190.12"), Currency.USD))
+    positions = {"NVDA": p}
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    acc = Account(info, positions, cash)
+
+    assert acc.info == info
+    assert acc.positions == {"NVDA": p}
+    assert acc.cash_balance == cash
+
+
+def test_account_create_no_positions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    acc = Account(info, {}, cash)
+
+    assert acc.positions == {}
+
+
+def test_account_negative_cash_balance():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(-200), Currency.PLN)
+
+    acc = Account(info, {}, cash)
+
+    assert acc.cash_balance == Money(Decimal(-200), Currency.PLN)
+
+
+def test_account_info_wrong_type():
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Account(1, {}, cash)
+
+
+def test_account_positions_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    p = Position("NVDA", Decimal(1), Money(Decimal("190.12"), Currency.USD))
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Account(info, [p], cash)
+
+
+def test_account_positions_key_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    p = Position("NVDA", Decimal(1), Money(Decimal("190.12"), Currency.USD))
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Account(info, {1: p}, cash)
+
+
+def test_account_positions_value_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Account(info, {"NVDA": Decimal(1)}, cash)
+
+
+def test_account_positions_key_does_not_match_ticker():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    p = Position("NVDA", Decimal(1), Money(Decimal("190.12"), Currency.USD))
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Account(info, {"AAPL": p}, cash)
+
+
+def test_account_positions_key_not_normalized():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    p = Position("NVDA", Decimal(1), Money(Decimal("190.12"), Currency.USD))
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Account(info, {"nvda": p}, cash)
+
+
+def test_account_cash_balance_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Account(info, {}, Decimal(1000))
+
+
+def test_account_cash_balance_different_currency():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.USD)
+
+    with pytest.raises(ValueError):
+        Account(info, {}, cash)
+
+
+def test_account_cash_balance_nan():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal("NaN"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Account(info, {}, cash)
+
+
+def test_account_cash_balance_infinity():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal("Infinity"), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Account(info, {}, cash)
 
 
 # Account.from_transactions tests
