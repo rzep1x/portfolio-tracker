@@ -26,7 +26,7 @@ class CashDirection(Enum):
 @dataclass(frozen=True)
 class Transaction:
     date: datetime
-    amount: Money  # Full price amount
+    amount: Money  # price x quantity, in instrument currency
     account_id: int
 
     def __post_init__(self):
@@ -51,7 +51,7 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    settlement_amount: Money
+    settlement_amount: Money  # amount taken from / added to the account, in account currency
 
     def __post_init__(self):
         super().__post_init__()
