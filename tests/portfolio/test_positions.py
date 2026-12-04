@@ -76,7 +76,8 @@ def test_position_average_cost():
 def test_position_from_trades_one_trade():
     a = Money(Decimal("190.12"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
-    t = Trade(date, a, "NVDA", Decimal("0.4762"), Side.BUY)
+    acc_id = 1
+    t = Trade(date, a, acc_id, "NVDA", Decimal("0.4762"), Side.BUY, a)
 
     p = Position.from_trades([t])
 
@@ -90,8 +91,9 @@ def test_position_from_trades_two_trades():
     a2 = Money(Decimal(200), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(1), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(1), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(1), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(1), Side.BUY, a2)
 
     p = Position.from_trades([t1, t2])
 
@@ -109,8 +111,9 @@ def test_position_from_trades_empty_list():
 def test_position_from_trades_different_tickers():
     a = Money(Decimal(100), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
-    t1 = Trade(date, a, "NVDA", Decimal(1), Side.BUY)
-    t2 = Trade(date, a, "AAPL", Decimal(1), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date, a, acc_id, "NVDA", Decimal(1), Side.BUY, a)
+    t2 = Trade(date, a, acc_id, "AAPL", Decimal(1), Side.BUY, a)
 
     with pytest.raises(ValueError):
         Position.from_trades([t1, t2])
@@ -120,8 +123,9 @@ def test_position_from_trades_different_currencies():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(100), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
-    t1 = Trade(date, a1, "NVDA", Decimal(1), Side.BUY)
-    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date, a1, acc_id, "NVDA", Decimal(1), Side.BUY, a1)
+    t2 = Trade(date, a2, acc_id, "NVDA", Decimal(1), Side.BUY, a2)
 
     with pytest.raises(ValueError):
         Position.from_trades([t1, t2])
@@ -170,7 +174,8 @@ def test_position_realized_pnl_different_currency():
 def test_position_from_trades_only_buys_realized_pnl_is_zero():
     a = Money(Decimal(100), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
-    t = Trade(date, a, "NVDA", Decimal(1), Side.BUY)
+    acc_id = 1
+    t = Trade(date, a, acc_id, "NVDA", Decimal(1), Side.BUY, a)
 
     p = Position.from_trades([t])
 
@@ -184,9 +189,10 @@ def test_position_from_trades_sell_with_profit():
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(2), Side.BUY)
-    t3 = Trade(date3, a3, "NVDA", Decimal(1), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(2), Side.BUY, a2)
+    t3 = Trade(date3, a3, acc_id, "NVDA", Decimal(1), Side.SELL, a3)
 
     p = Position.from_trades([t1, t2, t3])
 
@@ -201,8 +207,9 @@ def test_position_from_trades_sell_with_loss():
     a2 = Money(Decimal(50), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(1), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(1), Side.SELL, a2)
 
     p = Position.from_trades([t1, t2])
 
@@ -216,8 +223,9 @@ def test_position_from_trades_sell_more_than_held():
     a2 = Money(Decimal(300), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(3), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(3), Side.SELL, a2)
 
     with pytest.raises(ValueError):
         Position.from_trades([t1, t2])
@@ -228,8 +236,9 @@ def test_position_from_trades_sell_before_buy():
     a2 = Money(Decimal(200), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(1), Side.SELL)
-    t2 = Trade(date2, a2, "NVDA", Decimal(2), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(1), Side.SELL, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(2), Side.BUY, a2)
 
     with pytest.raises(ValueError):
         Position.from_trades([t1, t2])
@@ -240,8 +249,9 @@ def test_position_from_trades_unsorted_trades():
     a2 = Money(Decimal(150), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(1), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(1), Side.SELL, a2)
 
     p = Position.from_trades([t2, t1])
 
@@ -253,8 +263,9 @@ def test_position_from_trades_same_date_buy_then_sell():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(120), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
-    t1 = Trade(date, a1, "NVDA", Decimal(1), Side.BUY)
-    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date, a1, acc_id, "NVDA", Decimal(1), Side.BUY, a1)
+    t2 = Trade(date, a2, acc_id, "NVDA", Decimal(1), Side.SELL, a2)
 
     p = Position.from_trades([t1, t2])
 
@@ -267,8 +278,9 @@ def test_position_from_trades_same_date_sell_then_buy():
     a1 = Money(Decimal(120), Currency.USD)
     a2 = Money(Decimal(100), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
-    t1 = Trade(date, a1, "NVDA", Decimal(1), Side.SELL)
-    t2 = Trade(date, a2, "NVDA", Decimal(1), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date, a1, acc_id, "NVDA", Decimal(1), Side.SELL, a1)
+    t2 = Trade(date, a2, acc_id, "NVDA", Decimal(1), Side.BUY, a2)
 
     with pytest.raises(ValueError):
         Position.from_trades([t1, t2])
@@ -308,8 +320,9 @@ def test_position_from_trades_sell_all():
     a2 = Money(Decimal(300), Currency.USD)
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(2), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(2), Side.SELL, a2)
 
     p = Position.from_trades([t1, t2])
 
@@ -326,9 +339,10 @@ def test_position_from_trades_sell_all_in_parts():
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(3), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(1), Side.SELL)
-    t3 = Trade(date3, a3, "NVDA", Decimal(2), Side.SELL)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(3), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(1), Side.SELL, a2)
+    t3 = Trade(date3, a3, acc_id, "NVDA", Decimal(2), Side.SELL, a3)
 
     p = Position.from_trades([t1, t2, t3])
 
@@ -344,9 +358,10 @@ def test_position_from_trades_buy_after_closing():
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     date3 = datetime(2025, 11, 27, 12, 0)
-    t1 = Trade(date1, a1, "NVDA", Decimal(2), Side.BUY)
-    t2 = Trade(date2, a2, "NVDA", Decimal(2), Side.SELL)
-    t3 = Trade(date3, a3, "NVDA", Decimal(1), Side.BUY)
+    acc_id = 1
+    t1 = Trade(date1, a1, acc_id, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a2, acc_id, "NVDA", Decimal(2), Side.SELL, a2)
+    t3 = Trade(date3, a3, acc_id, "NVDA", Decimal(1), Side.BUY, a3)
 
     p = Position.from_trades([t1, t2, t3])
 

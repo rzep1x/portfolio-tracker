@@ -26,7 +26,8 @@ class CashDirection(Enum):
 @dataclass(frozen=True)
 class Transaction:
     date: datetime
-    amount: Money  # Full price amount
+    amount: Money  # price x quantity, in instrument currency
+    account_id: int
 
     def __post_init__(self):
         if not isinstance(self.date, datetime):
@@ -37,6 +38,12 @@ class Transaction:
             raise ValueError(
                 "Amount of money in the Transaction must be a positive finite number"
             )
+        if not isinstance(self.account_id, int):
+            raise TypeError("Account id of the transaction must be int type")
+        if isinstance(self.account_id, bool):
+            raise TypeError("Account id of the transaction cannot be bool type")
+        if self.account_id <= 0:
+            raise ValueError("Account id of the transaction must be a positive number")
 
 
 @dataclass(frozen=True)
@@ -44,10 +51,14 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
+    settlement_amount: (
+        Money  # amount taken from / added to the account, in account currency
+    )
 
     def __post_init__(self):
         super().__post_init__()
 
+        # Ticker validation
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker must be str type")
 
@@ -55,12 +66,27 @@ class Trade(Transaction):
 
         if not self.ticker:
             raise ValueError("Ticker cannot be empty")
+
+        # Side validation
         if not isinstance(self.side, Side):
             raise TypeError("Side of the trade must be Side type")
+
+        # Quantity validation
         if not isinstance(self.quantity, Decimal):
             raise TypeError("Quantity of the trade must be Decimal type")
         if not self.quantity.is_finite() or self.quantity <= 0:
             raise ValueError("Quantity of the trade must be a positive finite number")
+
+        # Settlement_amount validation
+        if not isinstance(self.settlement_amount, Money):
+            raise TypeError("Settlement amount must be Money type")
+        if (
+            not self.settlement_amount.amount.is_finite()
+            or self.settlement_amount.amount <= 0
+        ):
+            raise ValueError(
+                "Settlement amount of money in the Trade must be a positive finite number"
+            )
 
     @property
     def price_per_share(self) -> Money:
