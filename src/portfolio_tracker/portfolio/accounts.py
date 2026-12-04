@@ -59,59 +59,52 @@ class Account:
     def from_transactions(
         cls, info: AccountInfo, transactions: list[Transaction]
     ) -> Account:
-        # Validation: check if every transaction have correct account_id
-        if any(transaction.account_id != info.id for transaction in transactions):
-            raise ValueError("Transaction does not belong to this account")
 
-        # Validation: Check if every transaction have correct currency
+        trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
+        cash_balance = Money(Decimal(0), info.currency)
+
         for transaction in transactions:
+            # 1. Type first, so wrong objects get TypeError:
+            if not isinstance(transaction, (Trade, CashTransaction)):
+                raise TypeError("Unsupported transaction type")
+
+            # 2. Account
+            if transaction.account_id != info.id:
+                raise ValueError("Transaction does not belong to this account")
+
+            # 3. Currency, cash balance and grouping
             if isinstance(transaction, Trade):
-                if info.currency != transaction.settlement_amount.currency:
+                if transaction.settlement_amount.currency != info.currency:
                     raise ValueError(
                         f"Trade: {transaction.quantity} {transaction.ticker} on {transaction.date} "
                         f"have different settlement amount currency ({transaction.settlement_amount.currency}) "
                         f"than account currency {info.currency}"
                         f""
                     )
-            elif isinstance(transaction, CashTransaction):
-                if not info.currency == transaction.amount.currency:
+                trades_by_ticker[transaction.ticker].append(transaction)
+                if transaction.side == Side.BUY:
+                    cash_balance -= transaction.settlement_amount
+                elif transaction.side == Side.SELL:
+                    cash_balance += transaction.settlement_amount
+                else: # Room for more Side
+                    raise ValueError("Unsupported Side for Trade transaction")
+
+            else: # CashTransaction
+                if transaction.amount.currency != info.currency:
                     raise ValueError(
                         f"Cash transaction: {transaction.amount} {transaction.type} on {transaction.date} "
                         f"have different amount currency ({transaction.amount.currency}) "
                         f"than account currency {info.currency}"
                     )
-            else:
-                raise TypeError("Unsupported transaction type")
 
-        # Group transaction by ticker and create cash balance
-        trades_by_ticker = defaultdict(list)
-        cash_balance = Money(Decimal(0), info.currency)
-        for transaction in transactions:
-            if isinstance(transaction, Trade):
-                trades_by_ticker[transaction.ticker].append(transaction)
-                # Cash balance update for trade
-                if transaction.side == Side.BUY:
-                    cash_balance -= transaction.settlement_amount
-                elif transaction.side == Side.SELL:
-                    cash_balance += transaction.settlement_amount
-                else:
-                    raise ValueError(f"Unsupported side in trade: {transaction.side}")
-
-            elif isinstance(transaction, CashTransaction):
                 if transaction.type == CashDirection.DEPOSIT:
                     cash_balance += transaction.amount
                 elif transaction.type == CashDirection.WITHDRAW:
                     cash_balance -= transaction.amount
                 else:
-                    raise ValueError(
-                        f"Unsupported Cash Direction in cash transaction: {transaction.type}"
-                    )
+                    raise ValueError("Unsupported CashDirection in Cash transaction")
 
-        positions = {
-            ticker: Position.from_trades(group)
-            for ticker, group in trades_by_ticker.items()
-        }
-
+        positions = {ticker: Position.from_trades(trades) for ticker, trades in trades_by_ticker.items()}
         return cls(info, positions, cash_balance)
 
     def __post_init__(self):
