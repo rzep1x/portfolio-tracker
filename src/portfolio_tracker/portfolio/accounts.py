@@ -67,7 +67,7 @@ class Account:
         for transaction in transactions:
             if isinstance(transaction, Trade):
                 if info.currency != transaction.settlement_amount.currency:
-                    raise TypeError(
+                    raise ValueError(
                         f"Trade: {transaction.quantity} {transaction.ticker} on {transaction.date} "
                         f"have different settlement amount currency ({transaction.settlement_amount.currency}) "
                         f"than account currency {info.currency}"
@@ -75,7 +75,7 @@ class Account:
                     )
             elif isinstance(transaction, CashTransaction):
                 if not info.currency == transaction.amount.currency:
-                    raise TypeError(
+                    raise ValueError(
                         f"Cash transaction: {transaction.amount} {transaction.type} on {transaction.date} "
                         f"have different amount currency ({transaction.amount.currency}) "
                         f"than account currency {info.currency}"
