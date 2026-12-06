@@ -132,3 +132,19 @@ class Position:
             raise ValueError("Actual price must be in the same currency as cost basis")
 
         return actual_price * self.quantity - self.cost_basis
+
+    def __add__(self, other: Position) -> Position:
+        if not isinstance(other, Position):
+            return NotImplemented
+
+        if self.ticker != other.ticker:
+            raise ValueError("Cannot sum two positions with different tickers")
+
+        total_quantity = self.quantity + other.quantity
+        total_cost_basis = self.cost_basis + other.cost_basis
+        total_realized_pnl = self.realized_pnl + other.realized_pnl
+
+        return Position(
+            ticker=self.ticker, quantity=total_quantity,
+            cost_basis=total_cost_basis , realized_pnl=total_realized_pnl
+        )

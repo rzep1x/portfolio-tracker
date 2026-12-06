@@ -499,3 +499,95 @@ def test_position_unrealized_pnl_different_currency():
 
     with pytest.raises(ValueError):
         p.unrealized_pnl(price)
+
+
+def test_position_add_sums_quantity_and_cost_basis():
+    m1 = Money(Decimal(100), Currency.USD)
+    m2 = Money(Decimal(200), Currency.USD)
+    p1 = Position("NVDA", Decimal(1), m1)
+    p2 = Position("NVDA", Decimal(2), m2)
+
+    p = p1 + p2
+
+    assert p.ticker == "NVDA"
+    assert p.quantity == Decimal(3)
+    assert p.cost_basis == Money(Decimal(300), Currency.USD)
+    assert p.average_cost == Money(Decimal(100), Currency.USD)
+
+
+def test_position_add_sums_realized_pnl():
+    m = Money(Decimal(100), Currency.USD)
+    pnl1 = Money(Decimal(50), Currency.USD)
+    pnl2 = Money(Decimal(-20), Currency.USD)
+    p1 = Position("NVDA", Decimal(1), m, pnl1)
+    p2 = Position("NVDA", Decimal(1), m, pnl2)
+
+    p = p1 + p2
+
+    assert p.realized_pnl == Money(Decimal(30), Currency.USD)
+
+
+def test_position_add_closed_position():
+    m1 = Money(Decimal(100), Currency.USD)
+    m2 = Money(Decimal(0), Currency.USD)
+    pnl = Money(Decimal(40), Currency.USD)
+    p1 = Position("NVDA", Decimal(1), m1)
+    p2 = Position("NVDA", Decimal(0), m2, pnl)
+
+    p = p1 + p2
+
+    assert p.quantity == Decimal(1)
+    assert p.cost_basis == m1
+    assert p.realized_pnl == pnl
+
+
+def test_position_add_two_closed_positions():
+    m = Money(Decimal(0), Currency.USD)
+    pnl1 = Money(Decimal(10), Currency.USD)
+    pnl2 = Money(Decimal(15), Currency.USD)
+    p1 = Position("NVDA", Decimal(0), m, pnl1)
+    p2 = Position("NVDA", Decimal(0), m, pnl2)
+
+    p = p1 + p2
+
+    assert p.quantity == Decimal(0)
+    assert p.average_cost is None
+    assert p.realized_pnl == Money(Decimal(25), Currency.USD)
+
+
+def test_position_add_normalized_tickers():
+    m = Money(Decimal(100), Currency.USD)
+    p1 = Position(" nvda", Decimal(1), m)
+    p2 = Position("NVDA ", Decimal(1), m)
+
+    p = p1 + p2
+
+    assert p.ticker == "NVDA"
+    assert p.quantity == Decimal(2)
+
+
+def test_position_add_different_tickers():
+    m = Money(Decimal(100), Currency.USD)
+    p1 = Position("NVDA", Decimal(1), m)
+    p2 = Position("AAPL", Decimal(1), m)
+
+    with pytest.raises(ValueError):
+        p1 + p2
+
+
+def test_position_add_different_currencies():
+    m1 = Money(Decimal(100), Currency.USD)
+    m2 = Money(Decimal(100), Currency.PLN)
+    p1 = Position("NVDA", Decimal(1), m1)
+    p2 = Position("NVDA", Decimal(1), m2)
+
+    with pytest.raises(ValueError):
+        p1 + p2
+
+
+def test_position_add_wrong_type():
+    m = Money(Decimal(100), Currency.USD)
+    p = Position("NVDA", Decimal(1), m)
+
+    with pytest.raises(TypeError):
+        p + 1
