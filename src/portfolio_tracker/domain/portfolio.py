@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import Transaction
 
 
@@ -60,3 +62,25 @@ class Portfolio:
         }
 
         return cls(accounts=accounts)
+
+    @property
+    def positions(self) -> dict[str, Position]:
+        positions = {}
+        for account in self.accounts.values():
+            for position in account.positions.values():
+                if position.ticker not in positions:
+                    positions[position.ticker] = position
+                else:
+                    positions[position.ticker] += position
+        return positions
+    
+    @property
+    def cash_balances(self) -> dict[Currency, Money]:
+        cash_balances = {}
+        for account in self.accounts.values():
+            if account.cash_balance.currency not in cash_balances:
+                cash_balances[account.cash_balance.currency] = account.cash_balance
+            else:
+                cash_balances[account.cash_balance.currency] += account.cash_balance
+    
+        return cash_balances

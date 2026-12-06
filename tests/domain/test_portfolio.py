@@ -179,3 +179,154 @@ def test_portfolio_from_transactions_transaction_in_wrong_currency():
 
     with pytest.raises(ValueError):
         Portfolio.from_transactions([info], [ct])
+
+
+# Portfolio.positions tests
+
+
+def test_portfolio_positions_empty():
+    portfolio = Portfolio({})
+
+    assert portfolio.positions == {}
+
+
+def test_portfolio_positions_account_without_positions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    assert portfolio.positions == {}
+
+
+def test_portfolio_positions_one_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(200), Currency.USD)
+    t = Trade(date, a, 1, "NVDA", Decimal(2), Side.BUY, a)
+
+    portfolio = Portfolio.from_transactions([info], [t])
+
+    assert portfolio.positions == {"NVDA": portfolio.accounts[1].positions["NVDA"]}
+
+
+def test_portfolio_positions_two_accounts_different_tickers():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(300), Currency.USD)
+    t1 = Trade(date, a1, 1, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date, a2, 2, "AAPL", Decimal(1), Side.BUY, a2)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
+
+    assert set(portfolio.positions) == {"NVDA", "AAPL"}
+    assert portfolio.positions["NVDA"].quantity == Decimal(2)
+    assert portfolio.positions["AAPL"].quantity == Decimal(1)
+
+
+def test_portfolio_positions_two_accounts_same_ticker():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(200), Currency.USD)
+    a2 = Money(Decimal(400), Currency.USD)
+    a3 = Money(Decimal(150), Currency.USD)
+    t1 = Trade(date1, a1, 1, "NVDA", Decimal(2), Side.BUY, a1)
+    t2 = Trade(date2, a3, 1, "NVDA", Decimal(1), Side.SELL, a3)
+    t3 = Trade(date1, a2, 2, "NVDA", Decimal(2), Side.BUY, a2)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [t1, t2, t3])
+
+    p = portfolio.positions["NVDA"]
+    assert list(portfolio.positions) == ["NVDA"]
+    assert p.quantity == Decimal(3)
+    assert p.cost_basis == Money(Decimal(500), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(50), Currency.USD)
+
+
+def test_portfolio_positions_does_not_change_account_positions():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(100), Currency.USD)
+    t1 = Trade(date, a, 1, "NVDA", Decimal(1), Side.BUY, a)
+    t2 = Trade(date, a, 2, "NVDA", Decimal(1), Side.BUY, a)
+    portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
+
+    positions = portfolio.positions
+
+    assert positions["NVDA"].quantity == Decimal(2)
+    assert portfolio.accounts[1].positions["NVDA"].quantity == Decimal(1)
+    assert portfolio.accounts[2].positions["NVDA"].quantity == Decimal(1)
+
+
+# Portfolio.cash_balances tests
+
+
+def test_portfolio_cash_balances_empty():
+    portfolio = Portfolio({})
+
+    assert portfolio.cash_balances == {}
+
+
+def test_portfolio_cash_balances_account_without_transactions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    assert portfolio.cash_balances == {Currency.PLN: Money(Decimal(0), Currency.PLN)}
+
+
+def test_portfolio_cash_balances_one_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(1000), Currency.PLN)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    assert portfolio.cash_balances == {Currency.PLN: a}
+
+
+def test_portfolio_cash_balances_two_accounts_same_currency():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(500), Currency.PLN)
+    ct1 = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    ct2 = CashTransaction(date, a2, 2, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
+
+    assert portfolio.cash_balances == {Currency.PLN: Money(Decimal(1500), Currency.PLN)}
+
+
+def test_portfolio_cash_balances_two_accounts_different_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.USD)
+    ct1 = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    ct2 = CashTransaction(date, a2, 2, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
+
+    assert portfolio.cash_balances == {Currency.PLN: a1, Currency.USD: a2}
+
+
+def test_portfolio_cash_balances_negative_balance():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.USD)
+    a2 = Money(Decimal(300), Currency.USD)
+    ct = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    t = Trade(date, a2, 2, "AAPL", Decimal(1), Side.BUY, a2)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
+
+    assert portfolio.cash_balances == {Currency.USD: Money(Decimal(700), Currency.USD)}
