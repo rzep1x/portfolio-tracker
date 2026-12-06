@@ -12,6 +12,9 @@ class Portfolio:
     accounts: dict[int, Account]  # account_id -> Account
 
     def __post_init__(self):
+        if not isinstance(self.accounts, dict):
+            raise TypeError("Accounts must be dict type")
+
         for account_id, account in self.accounts.items():
             # Types validation:
             if not isinstance(account_id, int):
