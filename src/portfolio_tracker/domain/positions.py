@@ -145,6 +145,8 @@ class Position:
         total_realized_pnl = self.realized_pnl + other.realized_pnl
 
         return Position(
-            ticker=self.ticker, quantity=total_quantity,
-            cost_basis=total_cost_basis , realized_pnl=total_realized_pnl
+            ticker=self.ticker,
+            quantity=total_quantity,
+            cost_basis=total_cost_basis,
+            realized_pnl=total_realized_pnl,
         )
