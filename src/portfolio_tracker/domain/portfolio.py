@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
 from portfolio_tracker.domain.transactions import Transaction
@@ -25,7 +26,7 @@ class Portfolio:
     @classmethod
     def from_transactions(
         cls, infos: list[AccountInfo], transactions: list[Transaction]
-    ) -> Portfolio:
+    ) -> Self:
         # Infos validation (Two accounts with same id)
         ids = {info.id for info in infos}
         if len(ids) != len(infos):

@@ -2,6 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
+from typing import Self
 
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
@@ -87,7 +88,7 @@ class Account:
     @classmethod
     def from_transactions(
         cls, info: AccountInfo, transactions: list[Transaction]
-    ) -> Account:
+    ) -> Self:
 
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
         if not isinstance(info, AccountInfo):

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Self
 
 from portfolio_tracker.domain.money import Money
 from portfolio_tracker.domain.transactions import Side, Trade
@@ -58,7 +59,7 @@ class Position:
             raise ValueError("Realized PnL must be in the same currency as cost basis")
 
     @classmethod
-    def from_trades(cls, trades: list[Trade]) -> Position:
+    def from_trades(cls, trades: list[Trade]) -> Self:
         # Validation
         if not trades:
             raise ValueError("Trades cannot be empty")
