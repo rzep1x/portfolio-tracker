@@ -8,7 +8,7 @@ from portfolio_tracker.domain.transactions import Transaction
 @dataclass(frozen=True)
 class Portfolio:
     # TODO: Implement functionality to calculate profit/loss on currency rates.
-    accounts: dict[int, Account] # account_id -> Account
+    accounts: dict[int, Account]  # account_id -> Account
 
     def __post_init__(self):
         for account_id, account in self.accounts.items():
@@ -18,20 +18,22 @@ class Portfolio:
             if not isinstance(account, Account):
                 raise TypeError("account must be Account type")
 
-
             # ID validation:
             if account_id != account.info.id:
                 raise ValueError("ID doesnt match ID from account info")
 
     @classmethod
-    def from_transactions(cls, infos: list[AccountInfo], transactions: list[Transaction]) -> Portfolio:
+    def from_transactions(
+        cls, infos: list[AccountInfo], transactions: list[Transaction]
+    ) -> Portfolio:
         # Infos validation (Two accounts with same id)
         ids = {info.id for info in infos}
         if len(ids) != len(infos):
             raise ValueError("There are at least two accounts with same id")
 
-
-        transactions_by_account_id: defaultdict[int, list[Transaction]] = defaultdict(list)
+        transactions_by_account_id: defaultdict[int, list[Transaction]] = defaultdict(
+            list
+        )
 
         for transaction in transactions:
             # Validation transaction type
@@ -47,7 +49,9 @@ class Portfolio:
             transactions_by_account_id[transaction.account_id].append(transaction)
 
         accounts = {
-            info.id: Account.from_transactions(info, transactions_by_account_id[info.id])
+            info.id: Account.from_transactions(
+                info, transactions_by_account_id[info.id]
+            )
             for info in infos
         }
 
