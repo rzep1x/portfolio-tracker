@@ -89,6 +89,27 @@ class Portfolio:
     def total_cash(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
     ) -> Money:
+        """Total cash across all accounts, converted to one currency.
+
+        Args:
+            base_currency: Currency of the result.
+            rates: Exchange rates to `base_currency`. For each currency,
+                the number of units of `base_currency` per 1 unit of that
+                currency, e.g. ``{Currency.EUR: Decimal("4.27")}`` when
+                `base_currency` is PLN (100 EUR -> 427 PLN).
+                All rates must be quoted against `base_currency`: rates
+                prepared for a different base currency give a wrong result
+                without any error.
+                Cash already in `base_currency` needs no rate. Rates for
+                currencies without cash are ignored.
+
+        Returns:
+            Sum of all cash balances in `base_currency`. Not rounded.
+
+        Raises:
+            TypeError: If `base_currency` or `rates` has a wrong type.
+            ValueError: If a currency with a non-zero balance has no rate.
+        """
         if not isinstance(base_currency, Currency):
             raise TypeError("Base currency of portfolio must be Currency type")
         if not isinstance(rates, dict):
