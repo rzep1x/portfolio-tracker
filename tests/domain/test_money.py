@@ -253,3 +253,21 @@ def test_currency_conversion_keeps_full_precision():
     result = m.currency_conversion(Currency.PLN, Decimal("3.9876"))
     assert result.amount == Decimal("40.474140")
     assert result.currency == Currency.PLN
+
+
+def test_currency_conversion_rate_infinite():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("Infinity"))
+
+
+def test_currency_conversion_rate_negative_infinite():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("-Infinity"))
+
+
+def test_currency_conversion_rate_nan():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("NaN"))
