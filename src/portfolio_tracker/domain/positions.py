@@ -141,9 +141,10 @@ class Position:
             raise ValueError("Cannot sum two positions with different tickers")
 
         if self.cost_basis.currency != other.cost_basis.currency:
-            raise ValueError(f"Cannot sum {self.ticker} positions in "
-                             f"{self.cost_basis.currency} and {other.cost_basis.currency}"
-                             )
+            raise ValueError(
+                f"Cannot sum {self.ticker} positions in "
+                f"{self.cost_basis.currency} and {other.cost_basis.currency}"
+            )
 
         total_quantity = self.quantity + other.quantity
         total_cost_basis = self.cost_basis + other.cost_basis
