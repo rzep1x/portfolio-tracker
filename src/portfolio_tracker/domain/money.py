@@ -34,8 +34,8 @@ class Money:
                 "Cannot convert to same currency with different rate than 1"
             )
 
-        if rate_to_target <= 0:
-            raise ValueError("Rate to target must be positive number")
+        if not rate_to_target.is_finite() or rate_to_target <= 0:
+            raise ValueError("Rate to target must be positive, finite number")
 
         target_amount = self.amount * rate_to_target
         return Money(target_amount, target)
