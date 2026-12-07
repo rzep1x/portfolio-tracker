@@ -67,6 +67,8 @@ class Portfolio:
     @property
     def positions(self) -> dict[str, Position]:
         positions = {}
+        # TODO(#5): assumes a ticker identifies one listing (e.g. VWCE.DE),
+        #  so it has one currency across all accounts. Replace with Instrument.
         for account in self.accounts.values():
             for position in account.positions.values():
                 if position.ticker not in positions:

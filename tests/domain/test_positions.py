@@ -585,6 +585,16 @@ def test_position_add_different_currencies():
         p1 + p2
 
 
+def test_position_add_different_currencies_error_names_ticker():
+    m1 = Money(Decimal(100), Currency.USD)
+    m2 = Money(Decimal(100), Currency.PLN)
+    p1 = Position("NVDA", Decimal(1), m1)
+    p2 = Position("NVDA", Decimal(1), m2)
+
+    with pytest.raises(ValueError, match="NVDA"):
+        p1 + p2
+
+
 def test_position_add_wrong_type():
     m = Money(Decimal(100), Currency.USD)
     p = Position("NVDA", Decimal(1), m)

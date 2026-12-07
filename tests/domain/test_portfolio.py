@@ -246,6 +246,20 @@ def test_portfolio_positions_two_accounts_same_ticker():
     assert p.realized_pnl == Money(Decimal(50), Currency.USD)
 
 
+def test_portfolio_positions_same_ticker_different_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(400), Currency.PLN)
+    t1 = Trade(date, a1, 1, "NVDA", Decimal(1), Side.BUY, a1)
+    t2 = Trade(date, a2, 2, "NVDA", Decimal(1), Side.BUY, a2)
+    portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
+
+    with pytest.raises(ValueError, match="NVDA"):
+        portfolio.positions
+
+
 def test_portfolio_positions_does_not_change_account_positions():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
