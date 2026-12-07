@@ -1,5 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
@@ -84,3 +85,25 @@ class Portfolio:
                 cash_balances[account.cash_balance.currency] += account.cash_balance
 
         return cash_balances
+
+    def total_cash(self, base_currency: Currency, rates: dict[Currency, Decimal]) -> Money:
+        if not isinstance(base_currency, Currency):
+            raise TypeError("Base currency of portfolio must be Currency type")
+        if not isinstance(rates, dict):
+            raise TypeError("Rates must be dict type")
+
+        total = Money(Decimal(0), base_currency)
+        for currency, cash_balance in self.cash_balances.items():
+            if currency == base_currency:
+                total += cash_balance
+            else:
+                if currency not in rates:
+                    raise ValueError(
+                        f"Rate of {currency} to {base_currency} "
+                        f"is not provided in rates dict"
+                    )
+
+                rate = rates[currency]
+                converted = cash_balance.currency_conversion(base_currency, rate)
+                total += converted
+        return total

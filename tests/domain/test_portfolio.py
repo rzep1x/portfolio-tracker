@@ -330,3 +330,190 @@ def test_portfolio_cash_balances_negative_balance():
     portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
 
     assert portfolio.cash_balances == {Currency.USD: Money(Decimal(700), Currency.USD)}
+
+
+# Portfolio.total_cash tests
+
+
+def test_portfolio_total_cash_empty():
+    portfolio = Portfolio({})
+
+    assert portfolio.total_cash(Currency.PLN, {}) == Money(Decimal(0), Currency.PLN)
+
+
+def test_portfolio_total_cash_only_base_currency_empty_rates():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(500), Currency.PLN)
+    ct1 = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    ct2 = CashTransaction(date, a2, 2, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
+
+    assert portfolio.total_cash(Currency.PLN, {}) == Money(Decimal(1500), Currency.PLN)
+
+
+def test_portfolio_total_cash_one_foreign_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(10), Currency.USD)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal("4.00")})
+    assert result == Money(Decimal(40), Currency.PLN)
+
+
+def test_portfolio_total_cash_mixed_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    info3 = AccountInfo(3, "EU", Broker.XTB, Currency.EUR)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(100), Currency.PLN)
+    a2 = Money(Decimal(10), Currency.USD)
+    a3 = Money(Decimal(20), Currency.EUR)
+    ct1 = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    ct2 = CashTransaction(date, a2, 2, CashDirection.DEPOSIT)
+    ct3 = CashTransaction(date, a3, 3, CashDirection.DEPOSIT)
+    rates = {Currency.USD: Decimal(4), Currency.EUR: Decimal("4.5")}
+
+    portfolio = Portfolio.from_transactions([info1, info2, info3], [ct1, ct2, ct3])
+
+    result = portfolio.total_cash(Currency.PLN, rates)
+    assert result == Money(Decimal(230), Currency.PLN)
+
+
+def test_portfolio_total_cash_result_in_base_currency():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(40), Currency.PLN)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    result = portfolio.total_cash(Currency.USD, {Currency.PLN: Decimal("0.25")})
+    assert result == Money(Decimal(10), Currency.USD)
+    assert result.currency == Currency.USD
+
+
+def test_portfolio_total_cash_several_accounts_same_foreign_currency():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(10), Currency.USD)
+    a2 = Money(Decimal(5), Currency.USD)
+    ct1 = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    ct2 = CashTransaction(date, a2, 2, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal(4)})
+    assert result == Money(Decimal(60), Currency.PLN)
+
+
+def test_portfolio_total_cash_negative_balance():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(100), Currency.USD)
+    ct = CashTransaction(date, a1, 1, CashDirection.DEPOSIT)
+    t = Trade(date, a2, 2, "AAPL", Decimal(1), Side.BUY, a2)
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal(4)})
+    assert result == Money(Decimal(600), Currency.PLN)
+
+
+def test_portfolio_total_cash_negative_total():
+    info = AccountInfo(1, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(100), Currency.USD)
+    t = Trade(date, a, 1, "AAPL", Decimal(1), Side.BUY, a)
+
+    portfolio = Portfolio.from_transactions([info], [t])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal(4)})
+    assert result == Money(Decimal(-400), Currency.PLN)
+
+
+def test_portfolio_total_cash_rate_for_base_currency_ignored():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(100), Currency.PLN)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.PLN: Decimal(2)})
+    assert result == Money(Decimal(100), Currency.PLN)
+
+
+def test_portfolio_total_cash_rate_for_unused_currency_ignored():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(100), Currency.PLN)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    result = portfolio.total_cash(Currency.PLN, {Currency.EUR: Decimal("4.5")})
+    assert result == Money(Decimal(100), Currency.PLN)
+
+
+def test_portfolio_total_cash_base_currency_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(TypeError):
+        portfolio.total_cash("PLN", {})
+
+
+def test_portfolio_total_cash_rates_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(TypeError):
+        portfolio.total_cash(Currency.PLN, [])
+
+
+def test_portfolio_total_cash_missing_rate_for_empty_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(ValueError):
+        portfolio.total_cash(Currency.PLN, {})
+
+
+def test_portfolio_total_cash_rate_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(TypeError):
+        portfolio.total_cash(Currency.PLN, {Currency.USD: 4.0})
+
+
+def test_portfolio_total_cash_rate_zero():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(ValueError):
+        portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal(0)})
+
+
+def test_portfolio_total_cash_rate_negative():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    with pytest.raises(ValueError):
+        portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal(-4)})
