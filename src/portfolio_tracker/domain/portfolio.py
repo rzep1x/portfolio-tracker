@@ -99,6 +99,9 @@ class Portfolio:
             if currency == base_currency:
                 total += cash_balance
             else:
+                if cash_balance.amount == Decimal(0):
+                    continue
+
                 if currency not in rates:
                     raise ValueError(
                         f"Rate of {currency} to {base_currency} "
