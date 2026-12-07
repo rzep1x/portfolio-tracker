@@ -86,7 +86,9 @@ class Portfolio:
 
         return cash_balances
 
-    def total_cash(self, base_currency: Currency, rates: dict[Currency, Decimal]) -> Money:
+    def total_cash(
+        self, base_currency: Currency, rates: dict[Currency, Decimal]
+    ) -> Money:
         if not isinstance(base_currency, Currency):
             raise TypeError("Base currency of portfolio must be Currency type")
         if not isinstance(rates, dict):
