@@ -215,7 +215,7 @@ def test_currency_conversion_rate_int():
 
 def test_currency_conversion_same_currency_rate_one():
     m = Money(Decimal("10.15"), Currency.PLN)
-    assert m.currency_conversion(Currency.PLN, Decimal("1")) == m
+    assert m.currency_conversion(Currency.PLN, Decimal(1)) == m
 
 
 def test_currency_conversion_same_currency_rate_one_with_trailing_zeros():
@@ -232,7 +232,7 @@ def test_currency_conversion_same_currency_rate_not_one():
 def test_currency_conversion_rate_zero():
     m = Money(Decimal("10.00"), Currency.USD)
     with pytest.raises(ValueError):
-        m.currency_conversion(Currency.PLN, Decimal("0"))
+        m.currency_conversion(Currency.PLN, Decimal(0))
 
 
 def test_currency_conversion_rate_negative():

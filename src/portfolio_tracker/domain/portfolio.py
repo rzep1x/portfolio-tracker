@@ -73,7 +73,7 @@ class Portfolio:
                 else:
                     positions[position.ticker] += position
         return positions
-    
+
     @property
     def cash_balances(self) -> dict[Currency, Money]:
         cash_balances = {}
@@ -82,5 +82,5 @@ class Portfolio:
                 cash_balances[account.cash_balance.currency] = account.cash_balance
             else:
                 cash_balances[account.cash_balance.currency] += account.cash_balance
-    
+
         return cash_balances

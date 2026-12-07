@@ -30,7 +30,9 @@ class Money:
             raise TypeError("Rate to target must be Decimal type")
 
         if target == self.currency and rate_to_target != Decimal(1):
-            raise ValueError("Cannot convert to same currency with different rate than 1")
+            raise ValueError(
+                "Cannot convert to same currency with different rate than 1"
+            )
 
         if rate_to_target <= 0:
             raise ValueError("Rate to target must be positive number")
