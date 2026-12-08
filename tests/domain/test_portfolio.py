@@ -186,6 +186,30 @@ def test_portfolio_from_transactions_one_info_wrong_type_among_valid():
         Portfolio.from_transactions([info, "x"], [])
 
 
+def test_portfolio_from_transactions_transaction_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([info], ["x"])
+
+
+def test_portfolio_from_transactions_transaction_is_none():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([info], [None])
+
+
+def test_portfolio_from_transactions_one_transaction_wrong_type_among_valid():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(1000), Currency.PLN)
+    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([info], [ct, "x"])
+
+
 def test_portfolio_from_transactions_transaction_for_unknown_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
