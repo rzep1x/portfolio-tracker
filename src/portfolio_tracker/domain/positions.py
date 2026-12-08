@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Self
 
-from portfolio_tracker.portfolio.money import Money
-from portfolio_tracker.portfolio.transactions import Side, Trade
+from portfolio_tracker.domain.money import Money
+from portfolio_tracker.domain.transactions import Side, Trade
 
 # TODO: Implement fee and think how to handle it in Transaction/Position class
 
@@ -58,7 +59,7 @@ class Position:
             raise ValueError("Realized PnL must be in the same currency as cost basis")
 
     @classmethod
-    def from_trades(cls, trades: list[Trade]) -> Position:
+    def from_trades(cls, trades: list[Trade]) -> Self:
         # Validation
         if not trades:
             raise ValueError("Trades cannot be empty")
@@ -131,3 +132,27 @@ class Position:
             raise ValueError("Actual price must be in the same currency as cost basis")
 
         return actual_price * self.quantity - self.cost_basis
+
+    def __add__(self, other: Position) -> Position:
+        if not isinstance(other, Position):
+            return NotImplemented
+
+        if self.ticker != other.ticker:
+            raise ValueError("Cannot sum two positions with different tickers")
+
+        if self.cost_basis.currency != other.cost_basis.currency:
+            raise ValueError(
+                f"Cannot sum {self.ticker} positions in "
+                f"{self.cost_basis.currency} and {other.cost_basis.currency}"
+            )
+
+        total_quantity = self.quantity + other.quantity
+        total_cost_basis = self.cost_basis + other.cost_basis
+        total_realized_pnl = self.realized_pnl + other.realized_pnl
+
+        return Position(
+            ticker=self.ticker,
+            quantity=total_quantity,
+            cost_basis=total_cost_basis,
+            realized_pnl=total_realized_pnl,
+        )

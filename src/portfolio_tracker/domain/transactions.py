@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from enum import Enum, auto
 
-from portfolio_tracker.portfolio.money import Money
+from portfolio_tracker.domain.money import Money
 
 # TODO:
 #  - Handle fees on currency exchanges (fee as a field of Transaction,

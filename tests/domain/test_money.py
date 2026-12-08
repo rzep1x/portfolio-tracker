@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from portfolio_tracker.portfolio.money import Currency, Money
+from portfolio_tracker.domain.money import Currency, Money
 
 
 def test_money_create_typical():
@@ -178,3 +178,96 @@ def test_lt_money_equal_same_currency():
     assert m2 == m1
     assert m2 >= m1
     assert m2 <= m1
+
+
+def test_currency_conversion_typical():
+    m = Money(Decimal("10.00"), Currency.USD)
+    result = m.currency_conversion(Currency.PLN, Decimal("4.00"))
+    assert result.amount == Decimal("40.00")
+    assert result.currency == Currency.PLN
+
+
+def test_currency_conversion_returns_new_object():
+    m = Money(Decimal("10.00"), Currency.USD)
+    result = m.currency_conversion(Currency.PLN, Decimal("4.00"))
+    assert result is not m
+    assert m.amount == Decimal("10.00")
+    assert m.currency == Currency.USD
+
+
+def test_currency_conversion_target_not_currency():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(TypeError):
+        m.currency_conversion("PLN", Decimal("4.00"))
+
+
+def test_currency_conversion_rate_float():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(TypeError):
+        m.currency_conversion(Currency.PLN, 4.0)
+
+
+def test_currency_conversion_rate_int():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(TypeError):
+        m.currency_conversion(Currency.PLN, 4)
+
+
+def test_currency_conversion_same_currency_rate_one():
+    m = Money(Decimal("10.15"), Currency.PLN)
+    assert m.currency_conversion(Currency.PLN, Decimal(1)) == m
+
+
+def test_currency_conversion_same_currency_rate_one_with_trailing_zeros():
+    m = Money(Decimal("10.15"), Currency.PLN)
+    assert m.currency_conversion(Currency.PLN, Decimal("1.00")) == m
+
+
+def test_currency_conversion_same_currency_rate_not_one():
+    m = Money(Decimal("10.15"), Currency.PLN)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("4.00"))
+
+
+def test_currency_conversion_rate_zero():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal(0))
+
+
+def test_currency_conversion_rate_negative():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("-4.00"))
+
+
+def test_currency_conversion_negative_amount():
+    m = Money(Decimal("-10.00"), Currency.USD)
+    result = m.currency_conversion(Currency.PLN, Decimal("4.00"))
+    assert result.amount == Decimal("-40.00")
+    assert result.currency == Currency.PLN
+
+
+def test_currency_conversion_keeps_full_precision():
+    m = Money(Decimal("10.15"), Currency.USD)
+    result = m.currency_conversion(Currency.PLN, Decimal("3.9876"))
+    assert result.amount == Decimal("40.474140")
+    assert result.currency == Currency.PLN
+
+
+def test_currency_conversion_rate_infinite():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("Infinity"))
+
+
+def test_currency_conversion_rate_negative_infinite():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("-Infinity"))
+
+
+def test_currency_conversion_rate_nan():
+    m = Money(Decimal("10.00"), Currency.USD)
+    with pytest.raises(ValueError):
+        m.currency_conversion(Currency.PLN, Decimal("NaN"))

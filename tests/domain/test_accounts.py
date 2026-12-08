@@ -4,10 +4,10 @@ from decimal import Decimal
 
 import pytest
 
-from portfolio_tracker.portfolio.accounts import Account, AccountInfo, Broker
-from portfolio_tracker.portfolio.money import Currency, Money
-from portfolio_tracker.portfolio.positions import Position
-from portfolio_tracker.portfolio.transactions import (
+from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.positions import Position
+from portfolio_tracker.domain.transactions import (
     CashDirection,
     CashTransaction,
     Side,

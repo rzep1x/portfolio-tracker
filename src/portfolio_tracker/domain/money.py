@@ -23,6 +23,23 @@ class Money:
         if not isinstance(self.currency, Currency):
             raise TypeError("Currency must be Currency type")
 
+    def currency_conversion(self, target: Currency, rate_to_target: Decimal):
+        if not isinstance(target, Currency):
+            raise TypeError("Target of currency conversion must be Currency type")
+        if not isinstance(rate_to_target, Decimal):
+            raise TypeError("Rate to target must be Decimal type")
+
+        if target == self.currency and rate_to_target != Decimal(1):
+            raise ValueError(
+                "Cannot convert to same currency with different rate than 1"
+            )
+
+        if not rate_to_target.is_finite() or rate_to_target <= 0:
+            raise ValueError("Rate to target must be positive, finite number")
+
+        target_amount = self.amount * rate_to_target
+        return Money(target_amount, target)
+
     def _require_same_currency(self, other: Money):
         if self.currency != other.currency:
             raise ValueError("Cannot operate on two different currencies")
