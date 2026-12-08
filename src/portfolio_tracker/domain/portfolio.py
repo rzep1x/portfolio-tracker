@@ -33,7 +33,10 @@ class Portfolio:
     def from_transactions(
         cls, infos: list[AccountInfo], transactions: list[Transaction]
     ) -> Self:
-        # Infos validation (Two accounts with same id)
+        # Infos validation
+        if not all(isinstance(info, AccountInfo) for info in infos):
+            raise TypeError("Every info must be AccountInfo type")
+
         ids = {info.id for info in infos}
         if len(ids) != len(infos):
             raise ValueError("There are at least two accounts with same id")

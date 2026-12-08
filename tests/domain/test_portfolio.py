@@ -161,6 +161,31 @@ def test_portfolio_from_transactions_duplicate_account_id():
         Portfolio.from_transactions([info1, info2], [])
 
 
+def test_portfolio_from_transactions_info_wrong_type():
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions(["x"], [])
+
+
+def test_portfolio_from_transactions_info_is_none():
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([None], [])
+
+
+def test_portfolio_from_transactions_info_is_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    acc = Account.from_transactions(info, [])
+
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([acc], [])
+
+
+def test_portfolio_from_transactions_one_info_wrong_type_among_valid():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    with pytest.raises(TypeError):
+        Portfolio.from_transactions([info, "x"], [])
+
+
 def test_portfolio_from_transactions_transaction_for_unknown_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
