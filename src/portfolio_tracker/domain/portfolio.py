@@ -20,7 +20,7 @@ class Portfolio:
 
         for account_id, account in self.accounts.items():
             # Types validation:
-            if not isinstance(account_id, int):
+            if not isinstance(account_id, int) or isinstance(account_id, bool):
                 raise TypeError("account_id must be int type")
             if not isinstance(account, Account):
                 raise TypeError("account must be Account type")
