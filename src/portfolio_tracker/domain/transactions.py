@@ -106,12 +106,13 @@ class Trade(Transaction):
 
     @property
     def cash_effect(self) -> Money:
-        if self.side == Side.BUY:
-            return -self.settlement_amount
-        elif self.side == Side.SELL:
-            return self.settlement_amount
-
-        raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
+        match self.side:
+            case Side.SELL:
+                return self.settlement_amount
+            case Side.BUY:
+                return -self.settlement_amount
+            case _:
+                raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
 
 
 @dataclass(frozen=True)
@@ -125,14 +126,12 @@ class CashTransaction(Transaction):
 
     @property
     def cash_effect(self) -> Money:
-        if self.type in (CashTransactionType.TRANSFER_IN, CashTransactionType.DEPOSIT):
-            return self.amount
-        elif self.type in (
-            CashTransactionType.TRANSFER_OUT,
-            CashTransactionType.WITHDRAWAL,
-        ):
-            return -self.amount
-
-        raise ValueError(
-            f"Unsupported CashTransactionType: {self.type} in cash_effect method"
-        )
+        match self.type:
+            case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
+                return self.amount
+            case CashTransactionType.WITHDRAWAL | CashTransactionType.TRANSFER_OUT:
+                return -self.amount
+            case _:
+                raise ValueError(
+                    f"Unsupported CashTransactionType: {self.type} in cash_effect method"
+                )
