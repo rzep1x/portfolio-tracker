@@ -8,7 +8,7 @@ from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
-    CashDirection,
+    CashTransactionType,
     CashTransaction,
     Side,
     Trade,
@@ -212,7 +212,7 @@ def test_account_from_transactions_deposit():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+    ct = CashTransaction(date, a, 1, CashTransactionType.DEPOSIT)
 
     acc = Account.from_transactions(info, [ct])
 
@@ -226,8 +226,8 @@ def test_account_from_transactions_deposit_and_withdraw():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
-    ct1 = CashTransaction(date1, a1, 1, CashDirection.DEPOSIT)
-    ct2 = CashTransaction(date2, a2, 1, CashDirection.WITHDRAW)
+    ct1 = CashTransaction(date1, a1, 1, CashTransactionType.DEPOSIT)
+    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.WITHDRAW)
 
     acc = Account.from_transactions(info, [ct1, ct2])
 
@@ -241,7 +241,7 @@ def test_account_from_transactions_buy_reduces_cash_by_settlement_amount():
     deposit = Money(Decimal(1000), Currency.PLN)
     a = Money(Decimal("190.12"), Currency.USD)
     sa = Money(Decimal("760.48"), Currency.PLN)
-    ct = CashTransaction(date1, deposit, 1, CashDirection.DEPOSIT)
+    ct = CashTransaction(date1, deposit, 1, CashTransactionType.DEPOSIT)
     t = Trade(date2, a, 1, "NVDA", Decimal(1), Side.BUY, sa)
 
     acc = Account.from_transactions(info, [ct, t])
@@ -356,7 +356,7 @@ def test_account_from_transactions_cash_transaction_from_other_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, a, 2, CashDirection.DEPOSIT)
+    ct = CashTransaction(date, a, 2, CashTransactionType.DEPOSIT)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [ct])
@@ -376,7 +376,7 @@ def test_account_from_transactions_cash_transaction_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.USD)
-    ct = CashTransaction(date, a, 1, CashDirection.DEPOSIT)
+    ct = CashTransaction(date, a, 1, CashTransactionType.DEPOSIT)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [ct])

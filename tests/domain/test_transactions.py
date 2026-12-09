@@ -6,7 +6,7 @@ import pytest
 
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.transactions import (
-    CashDirection,
+    CashTransactionType,
     CashTransaction,
     Side,
     Trade,
@@ -397,20 +397,20 @@ def test_cash_transaction_create():
     a = Money(Decimal("190.12"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = CashDirection.DEPOSIT
+    t = CashTransactionType.DEPOSIT
 
     ct = CashTransaction(date, a, acc_id, t)
 
     assert ct.amount == a
     assert ct.account_id == 1
-    assert ct.type == CashDirection.DEPOSIT
+    assert ct.type == CashTransactionType.DEPOSIT
     assert ct.date == datetime(2025, 11, 25, 12, 0)
 
 
 def test_cash_transaction_create_invalid_account_id():
     a = Money(Decimal("190.12"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
-    t = CashDirection.DEPOSIT
+    t = CashTransactionType.DEPOSIT
 
     with pytest.raises(TypeError):
         CashTransaction(date, a, "1", t)
@@ -432,7 +432,7 @@ def test_cash_transaction_create_invalid_money_type():
     a = 190.12
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = CashDirection.DEPOSIT
+    t = CashTransactionType.DEPOSIT
 
     with pytest.raises(TypeError):
         CashTransaction(date, a, acc_id, t)
@@ -442,8 +442,8 @@ def test_cash_transaction_is_frozen():
     a = Money(Decimal("190.12"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = CashDirection.DEPOSIT
+    t = CashTransactionType.DEPOSIT
     ct = CashTransaction(date, a, acc_id, t)
 
     with pytest.raises(FrozenInstanceError):
-        ct.type = CashDirection.WITHDRAW
+        ct.type = CashTransactionType.WITHDRAW
