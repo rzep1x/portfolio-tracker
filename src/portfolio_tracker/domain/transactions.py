@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -26,7 +27,7 @@ class CashTransactionType(StrEnum):
 
 
 @dataclass(frozen=True)
-class Transaction:
+class Transaction(ABC):
     date: datetime
     amount: Money  # price x quantity, in instrument currency
     account_id: int
@@ -46,6 +47,10 @@ class Transaction:
             raise TypeError("Account id of the transaction cannot be bool type")
         if self.account_id <= 0:
             raise ValueError("Account id of the transaction must be a positive number")
+
+    @property
+    @abstractmethod
+    def cash_effect(self) -> Money: ...
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,15 @@ class Trade(Transaction):
         """
         return self.amount / self.quantity
 
+    @property
+    def cash_effect(self) -> Money:
+        if self.side == Side.BUY:
+            return -self.settlement_amount
+        elif self.side == Side.SELL:
+            return self.settlement_amount
+
+        raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
+
 
 @dataclass(frozen=True)
 class CashTransaction(Transaction):
@@ -119,4 +133,6 @@ class CashTransaction(Transaction):
         ):
             return -self.amount
 
-        raise ValueError("Unsupported CashTransactionType in cash_effect method")
+        raise ValueError(
+            f"Unsupported CashTransactionType: {self.type} in cash_effect method"
+        )
