@@ -14,11 +14,18 @@ from portfolio_tracker.domain.transactions import (
 )
 
 
+# Minimal concrete subclass: Transaction is abstract, base validation is tested through it
+class DummyTransaction(Transaction):
+    @property
+    def cash_effect(self) -> Money:
+        return self.amount
+
+
 def test_transaction_create():
     m = Money(Decimal("15.15"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = Transaction(date, m, acc_id)
+    t = DummyTransaction(date, m, acc_id)
 
     assert t.amount == m
     assert t.date == date
@@ -29,10 +36,10 @@ def test_transaction_create_invalid_money():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     with pytest.raises(TypeError):
-        Transaction(date, 15.15, acc_id)
+        DummyTransaction(date, 15.15, acc_id)
 
     with pytest.raises(TypeError):
-        Transaction(date, Decimal("15.15"), acc_id)
+        DummyTransaction(date, Decimal("15.15"), acc_id)
 
 
 def test_transaction_amount_is_negative():
@@ -41,7 +48,7 @@ def test_transaction_amount_is_negative():
     acc_id = 1
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_amount_is_zero():
@@ -50,7 +57,7 @@ def test_transaction_amount_is_zero():
     acc_id = 1
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_amount_is_nan():
@@ -59,7 +66,7 @@ def test_transaction_amount_is_nan():
     acc_id = 1
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_amount_is_infinity():
@@ -68,13 +75,13 @@ def test_transaction_amount_is_infinity():
     acc_id = 1
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_create_invalid_date():
     acc_id = 1
     with pytest.raises(TypeError):
-        Transaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN), acc_id)
+        DummyTransaction("2025-13-24", Money(Decimal("15.15"), Currency.PLN), acc_id)
 
 
 def test_transaction_account_id_wrong_type():
@@ -82,13 +89,13 @@ def test_transaction_account_id_wrong_type():
     date = datetime(2025, 11, 25, 12, 0)
 
     with pytest.raises(TypeError):
-        Transaction(date, a, "1")
+        DummyTransaction(date, a, "1")
 
     with pytest.raises(TypeError):
-        Transaction(date, a, 1.0)
+        DummyTransaction(date, a, 1.0)
 
     with pytest.raises(TypeError):
-        Transaction(date, a, None)
+        DummyTransaction(date, a, None)
 
 
 def test_transaction_account_id_is_true():
@@ -97,7 +104,7 @@ def test_transaction_account_id_is_true():
     acc_id = True
 
     with pytest.raises(TypeError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_account_id_is_false():
@@ -106,7 +113,7 @@ def test_transaction_account_id_is_false():
     acc_id = False
 
     with pytest.raises(TypeError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_account_id_is_zero():
@@ -115,7 +122,7 @@ def test_transaction_account_id_is_zero():
     acc_id = 0
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_account_id_is_negative():
@@ -124,20 +131,41 @@ def test_transaction_account_id_is_negative():
     acc_id = -1
 
     with pytest.raises(ValueError):
-        Transaction(date, a, acc_id)
+        DummyTransaction(date, a, acc_id)
 
 
 def test_transaction_is_frozen():
     a = Money(Decimal("15.15"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = Transaction(date, a, acc_id)
+    t = DummyTransaction(date, a, acc_id)
 
     with pytest.raises(FrozenInstanceError):
         t.amount = Money(Decimal(20), Currency.PLN)
 
     with pytest.raises(FrozenInstanceError):
         t.account_id = 2
+
+
+def test_transaction_is_abstract():
+    a = Money(Decimal("15.15"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+
+    with pytest.raises(TypeError):
+        Transaction(date, a, acc_id)
+
+
+def test_transaction_subclass_without_cash_effect_is_abstract():
+    class NoCashEffectTransaction(Transaction):
+        pass
+
+    a = Money(Decimal("15.15"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+
+    with pytest.raises(TypeError):
+        NoCashEffectTransaction(date, a, acc_id)
 
 
 # Trade tests
@@ -487,3 +515,29 @@ def test_cash_transaction_cash_effect_transfer_out():
     ct = CashTransaction(date, a, acc_id, t)
 
     assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
+
+
+def test_trade_cash_effect_buy():
+    a = Money(Decimal("380.24"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal(2)
+    s = Side.BUY
+    sa = Money(Decimal("1520.96"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
+
+    assert t.cash_effect == Money(Decimal("-1520.96"), Currency.PLN)
+
+
+def test_trade_cash_effect_sell():
+    a = Money(Decimal("380.24"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal(2)
+    s = Side.SELL
+    sa = Money(Decimal("1520.96"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
+
+    assert t.cash_effect == Money(Decimal("1520.96"), Currency.PLN)
