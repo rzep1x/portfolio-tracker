@@ -227,7 +227,21 @@ def test_account_from_transactions_deposit_and_withdraw():
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(date1, a1, 1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.WITHDRAW)
+    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.WITHDRAWAL)
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.cash_balance == Money(Decimal(700), Currency.PLN)
+
+
+def test_account_from_transactions_transfer_in_and_transfer_out():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(date1, a1, 1, CashTransactionType.TRANSFER_IN)
+    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.TRANSFER_OUT)
 
     acc = Account.from_transactions(info, [ct1, ct2])
 

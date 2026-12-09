@@ -85,3 +85,6 @@ class Money:
             return NotImplemented
         self._require_same_currency(other)
         return self.amount < other.amount
+
+    def __neg__(self) -> Money:
+        return Money(-self.amount, self.currency)

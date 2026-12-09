@@ -6,8 +6,8 @@ import pytest
 
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.transactions import (
-    CashTransactionType,
     CashTransaction,
+    CashTransactionType,
     Side,
     Trade,
     Transaction,
@@ -446,4 +446,44 @@ def test_cash_transaction_is_frozen():
     ct = CashTransaction(date, a, acc_id, t)
 
     with pytest.raises(FrozenInstanceError):
-        ct.type = CashTransactionType.WITHDRAW
+        ct.type = CashTransactionType.WITHDRAWAL
+
+
+def test_cash_transaction_cash_effect_deposit():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    t = CashTransactionType.DEPOSIT
+    ct = CashTransaction(date, a, acc_id, t)
+
+    assert ct.cash_effect == Money(Decimal("190.12"), Currency.PLN)
+
+
+def test_cash_transaction_cash_effect_transfer_in():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    t = CashTransactionType.TRANSFER_IN
+    ct = CashTransaction(date, a, acc_id, t)
+
+    assert ct.cash_effect == Money(Decimal("190.12"), Currency.PLN)
+
+
+def test_cash_transaction_cash_effect_withdrawal():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    t = CashTransactionType.WITHDRAWAL
+    ct = CashTransaction(date, a, acc_id, t)
+
+    assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
+
+
+def test_cash_transaction_cash_effect_transfer_out():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    t = CashTransactionType.TRANSFER_OUT
+    ct = CashTransaction(date, a, acc_id, t)
+
+    assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)

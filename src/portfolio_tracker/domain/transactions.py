@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum, auto
+from enum import StrEnum
 
 from portfolio_tracker.domain.money import Money
 
@@ -13,14 +13,16 @@ from portfolio_tracker.domain.money import Money
 #  - Rethink naming of methods and attributes to avoid misunderstandings
 
 
-class Side(Enum):
-    BUY = auto()
-    SELL = auto()
+class Side(StrEnum):
+    BUY = "BUY"
+    SELL = "SELL"
 
 
-class CashDirection(Enum):
-    WITHDRAW = auto()
-    DEPOSIT = auto()
+class CashTransactionType(StrEnum):
+    WITHDRAWAL = "WITHDRAWAL"
+    DEPOSIT = "DEPOSIT"
+    TRANSFER_IN = "TRANSFER_IN"
+    TRANSFER_OUT = "TRANSFER_OUT"
 
 
 @dataclass(frozen=True)
@@ -100,9 +102,19 @@ class Trade(Transaction):
 
 @dataclass(frozen=True)
 class CashTransaction(Transaction):
-    type: CashDirection
+    type: CashTransactionType
 
     def __post_init__(self):
         super().__post_init__()
-        if not isinstance(self.type, CashDirection):
+        if not isinstance(self.type, CashTransactionType):
             raise TypeError("Type must be CashDirection type")
+
+    @property
+    def cash_effect(self) -> Money:
+        if self.type in (CashTransactionType.TRANSFER_IN, CashTransactionType.DEPOSIT):
+            return self.amount
+        elif self.type in (CashTransactionType.TRANSFER_OUT, CashTransactionType.WITHDRAWAL):
+            return -self.amount
+
+        raise ValueError("Unsupported CashTransactionType in cash_effect method")
+
