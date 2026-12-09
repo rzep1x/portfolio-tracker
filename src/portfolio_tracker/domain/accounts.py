@@ -8,7 +8,6 @@ from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
     CashTransaction,
-    Side,
     Trade,
     Transaction,
 )
@@ -112,12 +111,6 @@ class Account:
                         f"than account currency {info.currency}"
                     )
                 trades_by_ticker[transaction.ticker].append(transaction)
-                if transaction.side == Side.BUY:
-                    cash_balance -= transaction.settlement_amount
-                elif transaction.side == Side.SELL:
-                    cash_balance += transaction.settlement_amount
-                else:  # Room for more Side
-                    raise ValueError("Unsupported Side for Trade transaction")
 
             else:  # CashTransaction
                 if transaction.amount.currency != info.currency:
@@ -127,7 +120,7 @@ class Account:
                         f"than account currency {info.currency}"
                     )
 
-                cash_balance += transaction.cash_effect
+            cash_balance += transaction.cash_effect
 
         positions = {
             ticker: Position.from_trades(trades)
