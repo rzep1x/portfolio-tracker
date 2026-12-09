@@ -107,7 +107,7 @@ class CashTransaction(Transaction):
     def __post_init__(self):
         super().__post_init__()
         if not isinstance(self.type, CashTransactionType):
-            raise TypeError("Type must be CashDirection type")
+            raise TypeError("Type must be CashTransactionType type")
 
     @property
     def cash_effect(self) -> Money:
