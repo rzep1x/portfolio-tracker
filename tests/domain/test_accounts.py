@@ -22,6 +22,7 @@ class DummyTransaction(Transaction):
     def cash_effect(self) -> Money:
         return self.amount
 
+
 # AccountInfo tests
 
 

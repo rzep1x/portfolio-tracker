@@ -541,3 +541,32 @@ def test_trade_cash_effect_sell():
     t = Trade(date, a, acc_id, ticker, q, s, sa)
 
     assert t.cash_effect == Money(Decimal("1520.96"), Currency.PLN)
+
+
+def test_trade_cash_effect_unsupported_side():
+    a = Money(Decimal("380.24"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    ticker = "NVDA"
+    q = Decimal(2)
+    s = Side.BUY
+    sa = Money(Decimal("1520.96"), Currency.PLN)
+    t = Trade(date, a, acc_id, ticker, q, s, sa)
+    # bypass frozen + __post_init__ validation to reach the fallback branch
+    object.__setattr__(t, "side", "RANDOM")
+
+    with pytest.raises(ValueError):
+        t.cash_effect  # noqa: B018
+
+
+def test_cash_transaction_cash_effect_unsupported_type():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    acc_id = 1
+    t = CashTransactionType.DEPOSIT
+    ct = CashTransaction(date, a, acc_id, t)
+    # bypass frozen + __post_init__ validation to reach the fallback branch
+    object.__setattr__(ct, "type", "RANDOM")
+
+    with pytest.raises(ValueError):
+        ct.cash_effect  # noqa: B018
