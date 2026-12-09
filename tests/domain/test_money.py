@@ -271,3 +271,23 @@ def test_currency_conversion_rate_nan():
     m = Money(Decimal("10.00"), Currency.USD)
     with pytest.raises(ValueError):
         m.currency_conversion(Currency.PLN, Decimal("NaN"))
+
+
+def test_neg_positive_amount():
+    m = Money(Decimal("10.00"), Currency.USD)
+    result = -m
+    assert result.amount == Decimal("-10.00")
+    assert result.currency == Currency.USD
+
+
+def test_neg_negative_amount():
+    m = Money(Decimal("-10.00"), Currency.PLN)
+    result = -m
+    assert result.amount == Decimal("10.00")
+    assert result.currency == Currency.PLN
+
+
+def test_neg_does_not_mutate_original():
+    m = Money(Decimal("10.00"), Currency.USD)
+    -m  # noqa: B018
+    assert m.amount == Decimal("10.00")

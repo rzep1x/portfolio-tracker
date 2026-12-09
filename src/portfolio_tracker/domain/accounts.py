@@ -7,7 +7,6 @@ from typing import Self
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
-    CashDirection,
     CashTransaction,
     Side,
     Trade,
@@ -128,12 +127,7 @@ class Account:
                         f"than account currency {info.currency}"
                     )
 
-                if transaction.type == CashDirection.DEPOSIT:
-                    cash_balance += transaction.amount
-                elif transaction.type == CashDirection.WITHDRAW:
-                    cash_balance -= transaction.amount
-                else:
-                    raise ValueError("Unsupported CashDirection in Cash transaction")
+                cash_balance += transaction.cash_effect
 
         positions = {
             ticker: Position.from_trades(trades)
