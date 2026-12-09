@@ -113,8 +113,10 @@ class CashTransaction(Transaction):
     def cash_effect(self) -> Money:
         if self.type in (CashTransactionType.TRANSFER_IN, CashTransactionType.DEPOSIT):
             return self.amount
-        elif self.type in (CashTransactionType.TRANSFER_OUT, CashTransactionType.WITHDRAWAL):
+        elif self.type in (
+            CashTransactionType.TRANSFER_OUT,
+            CashTransactionType.WITHDRAWAL,
+        ):
             return -self.amount
 
         raise ValueError("Unsupported CashTransactionType in cash_effect method")
-

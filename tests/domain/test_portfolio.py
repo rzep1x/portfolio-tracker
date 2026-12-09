@@ -8,8 +8,8 @@ from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
 from portfolio_tracker.domain.transactions import (
-    CashTransactionType,
     CashTransaction,
+    CashTransactionType,
     Side,
     Trade,
 )

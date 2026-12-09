@@ -289,5 +289,5 @@ def test_neg_negative_amount():
 
 def test_neg_does_not_mutate_original():
     m = Money(Decimal("10.00"), Currency.USD)
-    -m
+    -m  # noqa: B018
     assert m.amount == Decimal("10.00")
