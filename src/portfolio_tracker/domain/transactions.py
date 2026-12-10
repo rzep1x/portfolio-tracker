@@ -8,7 +8,7 @@ from portfolio_tracker.domain.money import Money
 
 # TODO:
 #  - Handle fees on currency exchanges (fee as a field of Transaction,
-#    a new CashDirection member, or both)
+#    a new CashTransactionType member, or both)
 #  - Handle transfers between different accounts of one user
 #  - Validate datetimes so all dates are in the same time zone
 #  - Rethink naming of methods and attributes to avoid misunderstandings
