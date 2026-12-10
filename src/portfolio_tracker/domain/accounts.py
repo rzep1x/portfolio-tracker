@@ -103,7 +103,8 @@ class Account:
             # 3. Currency validation
             if transaction.cash_effect.currency != info.currency:
                 raise ValueError(
-                    f"{transaction} currency differs from account currency {info.currency}"
+                    f"{transaction} currency differs from "
+                    f"account currency {info.currency}"
                 )
 
             match transaction:

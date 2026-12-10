@@ -145,5 +145,6 @@ class CashTransaction(Transaction):
                 return -self.amount
             case _:
                 raise ValueError(
-                    f"Unsupported CashTransactionType: {self.type} in cash_effect method"
+                    f"Unsupported CashTransactionType: "
+                    f"{self.type} in cash_effect method"
                 )

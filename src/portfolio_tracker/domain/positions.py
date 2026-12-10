@@ -37,7 +37,8 @@ class Position:
         if self.cost_basis.amount < 0:
             raise ValueError("Cost basis amount must be a non-negative number")
 
-        # Closed position validation: quantity and cost basis amount must be both zero or positive
+        # Closed position validation: quantity and cost basis amount
+        # must be both zero or positive
         if (self.quantity == 0) != (self.cost_basis.amount == 0):
             raise ValueError(
                 "Quantity and cost basis must both be zero or both positive"
@@ -96,7 +97,8 @@ class Position:
                         f"only {quantity} held"
                     )
                 if trade.quantity == quantity:
-                    # Selling everything: take the whole cost to avoid rounding leftovers
+                    # Selling everything:
+                    # take the whole cost to avoid rounding leftovers
                     sold_cost = cost_basis
                 else:
                     sold_cost = Money(
