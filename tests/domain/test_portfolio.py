@@ -96,8 +96,18 @@ def test_portfolio_from_transactions_one_account():
     date2 = datetime(2025, 11, 26, 12, 0)
     deposit = Money(Decimal(1000), Currency.USD)
     a = Money(Decimal(200), Currency.USD)
-    ct = CashTransaction(date1, 1, deposit, CashTransactionType.DEPOSIT)
-    t = Trade(date2, 1, "NVDA", Decimal(1), Side.BUY, a, a)
+    ct = CashTransaction(
+        date=date1, account_id=1, amount=deposit, type=CashTransactionType.DEPOSIT
+    )
+    t = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct, t])
 
@@ -111,8 +121,24 @@ def test_portfolio_from_transactions_matches_account_from_transactions():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
-    t1 = Trade(date1, 1, "NVDA", Decimal(2), Side.BUY, a1, a1)
-    t2 = Trade(date2, 1, "NVDA", Decimal(1), Side.SELL, a2, a2)
+    t1 = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info], [t1, t2])
 
@@ -125,8 +151,18 @@ def test_portfolio_from_transactions_two_accounts():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.USD)
-    ct = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    t = Trade(date, 2, "AAPL", Decimal(2), Side.BUY, a2, a2)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    t = Trade(
+        date=date,
+        account_id=2,
+        ticker="AAPL",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
 
@@ -143,9 +179,33 @@ def test_portfolio_from_transactions_interleaved_transactions():
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t1 = Trade(date1, 1, "NVDA", Decimal(1), Side.BUY, a, a)
-    t2 = Trade(date1, 2, "NVDA", Decimal(1), Side.BUY, a, a)
-    t3 = Trade(date2, 1, "NVDA", Decimal(1), Side.BUY, a, a)
+    t1 = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+    t2 = Trade(
+        date=date1,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+    t3 = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [t1, t2, t3])
 
@@ -204,7 +264,9 @@ def test_portfolio_from_transactions_one_transaction_wrong_type_among_valid():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     with pytest.raises(TypeError):
         Portfolio.from_transactions([info], [ct, "x"])
@@ -214,7 +276,9 @@ def test_portfolio_from_transactions_transaction_for_unknown_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, 2, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=2, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     with pytest.raises(ValueError):
         Portfolio.from_transactions([info], [ct])
@@ -224,7 +288,9 @@ def test_portfolio_from_transactions_transaction_in_wrong_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     with pytest.raises(ValueError):
         Portfolio.from_transactions([info], [ct])
@@ -251,7 +317,15 @@ def test_portfolio_positions_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(200), Currency.USD)
-    t = Trade(date, 1, "NVDA", Decimal(2), Side.BUY, a, a)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info], [t])
 
@@ -264,8 +338,24 @@ def test_portfolio_positions_two_accounts_different_tickers():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    t1 = Trade(date, 1, "NVDA", Decimal(2), Side.BUY, a1, a1)
-    t2 = Trade(date, 2, "AAPL", Decimal(1), Side.BUY, a2, a2)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date,
+        account_id=2,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
 
@@ -282,9 +372,33 @@ def test_portfolio_positions_two_accounts_same_ticker():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(400), Currency.USD)
     a3 = Money(Decimal(150), Currency.USD)
-    t1 = Trade(date1, 1, "NVDA", Decimal(2), Side.BUY, a1, a1)
-    t2 = Trade(date2, 1, "NVDA", Decimal(1), Side.SELL, a3, a3)
-    t3 = Trade(date1, 2, "NVDA", Decimal(2), Side.BUY, a2, a2)
+    t1 = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a3,
+        settlement_amount=a3,
+    )
+    t3 = Trade(
+        date=date1,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [t1, t2, t3])
 
@@ -301,8 +415,24 @@ def test_portfolio_positions_same_ticker_different_currencies():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(400), Currency.PLN)
-    t1 = Trade(date, 1, "NVDA", Decimal(1), Side.BUY, a1, a1)
-    t2 = Trade(date, 2, "NVDA", Decimal(1), Side.BUY, a2, a2)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
     portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
 
     with pytest.raises(ValueError, match="NVDA"):
@@ -314,8 +444,24 @@ def test_portfolio_positions_does_not_change_account_positions():
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t1 = Trade(date, 1, "NVDA", Decimal(1), Side.BUY, a, a)
-    t2 = Trade(date, 2, "NVDA", Decimal(1), Side.BUY, a, a)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+    t2 = Trade(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
     portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
 
     positions = portfolio.positions
@@ -346,7 +492,9 @@ def test_portfolio_cash_balances_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -359,8 +507,12 @@ def test_portfolio_cash_balances_two_accounts_same_currency():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(500), Currency.PLN)
-    ct1 = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date, 2, a2, CashTransactionType.DEPOSIT)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=2, amount=a2, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
 
@@ -373,8 +525,12 @@ def test_portfolio_cash_balances_two_accounts_different_currencies():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.USD)
-    ct1 = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date, 2, a2, CashTransactionType.DEPOSIT)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=2, amount=a2, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
 
@@ -387,8 +543,18 @@ def test_portfolio_cash_balances_negative_balance():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    ct = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    t = Trade(date, 2, "AAPL", Decimal(1), Side.BUY, a2, a2)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    t = Trade(
+        date=date,
+        account_id=2,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
 
@@ -410,8 +576,12 @@ def test_portfolio_total_cash_only_base_currency_empty_rates():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(500), Currency.PLN)
-    ct1 = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date, 2, a2, CashTransactionType.DEPOSIT)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=2, amount=a2, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
 
@@ -422,7 +592,9 @@ def test_portfolio_total_cash_one_foreign_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -438,9 +610,15 @@ def test_portfolio_total_cash_mixed_currencies():
     a1 = Money(Decimal(100), Currency.PLN)
     a2 = Money(Decimal(10), Currency.USD)
     a3 = Money(Decimal(20), Currency.EUR)
-    ct1 = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date, 2, a2, CashTransactionType.DEPOSIT)
-    ct3 = CashTransaction(date, 3, a3, CashTransactionType.DEPOSIT)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=2, amount=a2, type=CashTransactionType.DEPOSIT
+    )
+    ct3 = CashTransaction(
+        date=date, account_id=3, amount=a3, type=CashTransactionType.DEPOSIT
+    )
     rates = {Currency.USD: Decimal(4), Currency.EUR: Decimal("4.5")}
 
     portfolio = Portfolio.from_transactions([info1, info2, info3], [ct1, ct2, ct3])
@@ -453,7 +631,9 @@ def test_portfolio_total_cash_result_in_base_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(40), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -468,8 +648,12 @@ def test_portfolio_total_cash_several_accounts_same_foreign_currency():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(10), Currency.USD)
     a2 = Money(Decimal(5), Currency.USD)
-    ct1 = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date, 2, a2, CashTransactionType.DEPOSIT)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=2, amount=a2, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
 
@@ -483,8 +667,18 @@ def test_portfolio_total_cash_negative_balance():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(100), Currency.USD)
-    ct = CashTransaction(date, 1, a1, CashTransactionType.DEPOSIT)
-    t = Trade(date, 2, "AAPL", Decimal(1), Side.BUY, a2, a2)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a1, type=CashTransactionType.DEPOSIT
+    )
+    t = Trade(
+        date=date,
+        account_id=2,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct, t])
 
@@ -496,7 +690,15 @@ def test_portfolio_total_cash_negative_total():
     info = AccountInfo(1, "IKE", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t = Trade(date, 1, "AAPL", Decimal(1), Side.BUY, a, a)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info], [t])
 
@@ -508,7 +710,9 @@ def test_portfolio_total_cash_rate_for_base_currency_ignored():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -520,7 +724,9 @@ def test_portfolio_total_cash_rate_for_unused_currency_ignored():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -551,7 +757,9 @@ def test_portfolio_total_cash_empty_foreign_account_needs_no_rate():
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.PLN)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info1, info2], [ct])
 
@@ -562,8 +770,18 @@ def test_portfolio_total_cash_foreign_balance_back_to_zero_needs_no_rate():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
-    t = Trade(date, 1, "AAPL", Decimal(1), Side.BUY, a, a)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct, t])
 
@@ -574,7 +792,9 @@ def test_portfolio_total_cash_missing_rate():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -586,7 +806,15 @@ def test_portfolio_total_cash_missing_rate_negative_balance():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t = Trade(date, 1, "AAPL", Decimal(1), Side.BUY, a, a)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="AAPL",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
 
     portfolio = Portfolio.from_transactions([info], [t])
 
@@ -598,7 +826,9 @@ def test_portfolio_total_cash_rate_wrong_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -610,7 +840,9 @@ def test_portfolio_total_cash_rate_zero():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -622,7 +854,9 @@ def test_portfolio_total_cash_rate_negative():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 
@@ -634,7 +868,9 @@ def test_portfolio_total_cash_rate_infinite():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(10), Currency.USD)
-    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
 
     portfolio = Portfolio.from_transactions([info], [ct])
 

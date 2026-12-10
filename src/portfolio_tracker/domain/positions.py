@@ -8,7 +8,7 @@ from portfolio_tracker.domain.transactions import Side, Trade
 # TODO: Implement fee and think how to handle it in Transaction/Position class
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Position:
     ticker: str
     quantity: Decimal  # Quantity of shares
@@ -113,7 +113,7 @@ class Position:
             else:
                 raise ValueError(f"Unsupported trade side: {trade.side}")
 
-        return cls(ticker, quantity, cost_basis, realized_pnl)
+        return cls(ticker=ticker, quantity=quantity, cost_basis=cost_basis, realized_pnl=realized_pnl)
 
     @property
     def average_cost(self) -> Money | None:

@@ -26,7 +26,7 @@ class CashTransactionType(StrEnum):
     TRANSFER_OUT = "TRANSFER_OUT"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Transaction(ABC):
     date: datetime
     account_id: int
@@ -49,7 +49,7 @@ class Transaction(ABC):
         ...
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Trade(Transaction):
     ticker: str
     quantity: Decimal
@@ -123,7 +123,7 @@ class Trade(Transaction):
                 raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class CashTransaction(Transaction):
     amount: Money
     type: CashTransactionType

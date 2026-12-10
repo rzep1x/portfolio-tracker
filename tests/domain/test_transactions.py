@@ -24,7 +24,7 @@ class DummyTransaction(Transaction):
 def test_transaction_create():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = DummyTransaction(date, acc_id)
+    t = DummyTransaction(date=date, account_id=acc_id)
 
     assert t.date == date
     assert t.account_id == 1
@@ -33,20 +33,20 @@ def test_transaction_create():
 def test_transaction_create_invalid_date():
     acc_id = 1
     with pytest.raises(TypeError):
-        DummyTransaction("2025-13-24", acc_id)
+        DummyTransaction(date="2025-13-24", account_id=acc_id)
 
 
 def test_transaction_account_id_wrong_type():
     date = datetime(2025, 11, 25, 12, 0)
 
     with pytest.raises(TypeError):
-        DummyTransaction(date, "1")
+        DummyTransaction(date=date, account_id="1")
 
     with pytest.raises(TypeError):
-        DummyTransaction(date, 1.0)
+        DummyTransaction(date=date, account_id=1.0)
 
     with pytest.raises(TypeError):
-        DummyTransaction(date, None)
+        DummyTransaction(date=date, account_id=None)
 
 
 def test_transaction_account_id_is_true():
@@ -54,7 +54,7 @@ def test_transaction_account_id_is_true():
     acc_id = True
 
     with pytest.raises(TypeError):
-        DummyTransaction(date, acc_id)
+        DummyTransaction(date=date, account_id=acc_id)
 
 
 def test_transaction_account_id_is_false():
@@ -62,7 +62,7 @@ def test_transaction_account_id_is_false():
     acc_id = False
 
     with pytest.raises(TypeError):
-        DummyTransaction(date, acc_id)
+        DummyTransaction(date=date, account_id=acc_id)
 
 
 def test_transaction_account_id_is_zero():
@@ -70,7 +70,7 @@ def test_transaction_account_id_is_zero():
     acc_id = 0
 
     with pytest.raises(ValueError):
-        DummyTransaction(date, acc_id)
+        DummyTransaction(date=date, account_id=acc_id)
 
 
 def test_transaction_account_id_is_negative():
@@ -78,13 +78,13 @@ def test_transaction_account_id_is_negative():
     acc_id = -1
 
     with pytest.raises(ValueError):
-        DummyTransaction(date, acc_id)
+        DummyTransaction(date=date, account_id=acc_id)
 
 
 def test_transaction_is_frozen():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
-    t = DummyTransaction(date, acc_id)
+    t = DummyTransaction(date=date, account_id=acc_id)
 
     with pytest.raises(FrozenInstanceError):
         t.account_id = 2
@@ -95,7 +95,7 @@ def test_transaction_is_abstract():
     acc_id = 1
 
     with pytest.raises(TypeError):
-        Transaction(date, acc_id)
+        Transaction(date=date, account_id=acc_id)
 
 
 def test_transaction_subclass_without_cash_effect_is_abstract():
@@ -106,7 +106,7 @@ def test_transaction_subclass_without_cash_effect_is_abstract():
     acc_id = 1
 
     with pytest.raises(TypeError):
-        NoCashEffectTransaction(date, acc_id)
+        NoCashEffectTransaction(date=date, account_id=acc_id)
 
 
 # Trade tests
@@ -120,7 +120,15 @@ def test_trade_create():
     q = Decimal(2)
     s = Side.BUY
     sa = Money(Decimal("1520.96"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     assert t.date == date
     assert t.instrument_amount == a
@@ -140,7 +148,15 @@ def test_trade_settlement_amount_same_currency_as_amount():
     q = Decimal(1)
     s = Side.BUY
     sa = Money(Decimal("190.12"), Currency.USD)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     assert t.settlement_amount == a
 
@@ -154,13 +170,37 @@ def test_trade_instrument_amount_wrong_type():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, Decimal("190.12"), sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=Decimal("190.12"),
+            settlement_amount=sa,
+        )
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, 190.12, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=190.12,
+            settlement_amount=sa,
+        )
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, None, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=None,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_instrument_amount_is_negative():
@@ -173,7 +213,15 @@ def test_trade_instrument_amount_is_negative():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_instrument_amount_is_zero():
@@ -186,7 +234,15 @@ def test_trade_instrument_amount_is_zero():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_instrument_amount_is_nan():
@@ -199,7 +255,15 @@ def test_trade_instrument_amount_is_nan():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_instrument_amount_is_infinity():
@@ -212,7 +276,15 @@ def test_trade_instrument_amount_is_infinity():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_settlement_amount_wrong_type():
@@ -224,13 +296,37 @@ def test_trade_settlement_amount_wrong_type():
     s = Side.BUY
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, a, Decimal("760.48"))
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=Decimal("760.48"),
+        )
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, a, 760.48)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=760.48,
+        )
 
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, a, None)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=None,
+        )
 
 
 def test_trade_settlement_amount_is_negative():
@@ -243,7 +339,15 @@ def test_trade_settlement_amount_is_negative():
     sa = Money(Decimal("-760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_settlement_amount_is_zero():
@@ -256,7 +360,15 @@ def test_trade_settlement_amount_is_zero():
     sa = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_settlement_amount_is_nan():
@@ -269,7 +381,15 @@ def test_trade_settlement_amount_is_nan():
     sa = Money(Decimal("NaN"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_settlement_amount_is_infinity():
@@ -282,7 +402,15 @@ def test_trade_settlement_amount_is_infinity():
     sa = Money(Decimal("Infinity"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_settlement_amount_is_frozen():
@@ -293,7 +421,15 @@ def test_trade_settlement_amount_is_frozen():
     q = Decimal("0.4762")
     s = Side.BUY
     sa = Money(Decimal("760.48"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     with pytest.raises(FrozenInstanceError):
         t.settlement_amount = Money(Decimal(800), Currency.PLN)
@@ -308,10 +444,26 @@ def test_trade_create_invalid_account_id():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Trade(date, "1", ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id="1",
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
     with pytest.raises(ValueError):
-        Trade(date, 0, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=0,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_empty_ticker():
@@ -323,7 +475,15 @@ def test_trade_create_empty_ticker():
     s = Side.BUY
     sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_wrong_side_type():
@@ -335,7 +495,15 @@ def test_trade_create_wrong_side_type():
     s = "BUY"
     sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_quantity_wrong_type():
@@ -347,7 +515,15 @@ def test_trade_quantity_wrong_type():
     s = Side.BUY
     sa = Money(Decimal("760.48"), Currency.PLN)
     with pytest.raises(TypeError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_negative_quantity():
@@ -360,7 +536,15 @@ def test_trade_create_negative_quantity():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_quantity_zero():
@@ -373,7 +557,15 @@ def test_trade_create_quantity_zero():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_quantity_nan():
@@ -386,7 +578,15 @@ def test_trade_create_quantity_nan():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_create_quantity_infinity():
@@ -399,7 +599,15 @@ def test_trade_create_quantity_infinity():
     sa = Money(Decimal("760.48"), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Trade(date, acc_id, ticker, q, s, a, sa)
+        Trade(
+            date=date,
+            account_id=acc_id,
+            ticker=ticker,
+            quantity=q,
+            side=s,
+            instrument_amount=a,
+            settlement_amount=sa,
+        )
 
 
 def test_trade_ticker_is_upper():
@@ -410,7 +618,15 @@ def test_trade_ticker_is_upper():
     q = Decimal("0.4762")
     s = Side.BUY
     sa = Money(Decimal("760.48"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     assert t.ticker == "NVDA"
 
@@ -423,7 +639,15 @@ def test_trade_is_frozen():
     q = Decimal("0.4762")
     s = Side.BUY
     sa = Money(Decimal("760.48"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     with pytest.raises(FrozenInstanceError):
         t.ticker = "AAPL"
@@ -438,7 +662,7 @@ def test_cash_transaction_create():
     acc_id = 1
     t = CashTransactionType.DEPOSIT
 
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     assert ct.amount == a
     assert ct.account_id == 1
@@ -452,10 +676,10 @@ def test_cash_transaction_create_invalid_account_id():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(TypeError):
-        CashTransaction(date, "1", a, t)
+        CashTransaction(date=date, account_id="1", amount=a, type=t)
 
     with pytest.raises(ValueError):
-        CashTransaction(date, 0, a, t)
+        CashTransaction(date=date, account_id=0, amount=a, type=t)
 
 
 def test_cash_transaction_invalid_type():
@@ -464,7 +688,7 @@ def test_cash_transaction_invalid_type():
     acc_id = 1
     t = "DEPOSIT"
     with pytest.raises(TypeError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_create_invalid_money_type():
@@ -474,7 +698,7 @@ def test_cash_transaction_create_invalid_money_type():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(TypeError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_amount_is_negative():
@@ -484,7 +708,7 @@ def test_cash_transaction_amount_is_negative():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(ValueError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_amount_is_zero():
@@ -494,7 +718,7 @@ def test_cash_transaction_amount_is_zero():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(ValueError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_amount_is_nan():
@@ -504,7 +728,7 @@ def test_cash_transaction_amount_is_nan():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(ValueError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_amount_is_infinity():
@@ -514,7 +738,7 @@ def test_cash_transaction_amount_is_infinity():
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(ValueError):
-        CashTransaction(date, acc_id, a, t)
+        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
 
 def test_cash_transaction_is_frozen():
@@ -522,7 +746,7 @@ def test_cash_transaction_is_frozen():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     with pytest.raises(FrozenInstanceError):
         ct.type = CashTransactionType.WITHDRAWAL
@@ -533,7 +757,7 @@ def test_cash_transaction_cash_effect_deposit():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     assert ct.cash_effect == Money(Decimal("190.12"), Currency.PLN)
 
@@ -543,7 +767,7 @@ def test_cash_transaction_cash_effect_transfer_in():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.TRANSFER_IN
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     assert ct.cash_effect == Money(Decimal("190.12"), Currency.PLN)
 
@@ -553,7 +777,7 @@ def test_cash_transaction_cash_effect_withdrawal():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.WITHDRAWAL
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
 
@@ -563,7 +787,7 @@ def test_cash_transaction_cash_effect_transfer_out():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.TRANSFER_OUT
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
 
     assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
 
@@ -576,7 +800,15 @@ def test_trade_cash_effect_buy():
     q = Decimal(2)
     s = Side.BUY
     sa = Money(Decimal("1520.96"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     assert t.cash_effect == Money(Decimal("-1520.96"), Currency.PLN)
 
@@ -589,7 +821,15 @@ def test_trade_cash_effect_sell():
     q = Decimal(2)
     s = Side.SELL
     sa = Money(Decimal("1520.96"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
 
     assert t.cash_effect == Money(Decimal("1520.96"), Currency.PLN)
 
@@ -602,7 +842,15 @@ def test_trade_cash_effect_unsupported_side():
     q = Decimal(2)
     s = Side.BUY
     sa = Money(Decimal("1520.96"), Currency.PLN)
-    t = Trade(date, acc_id, ticker, q, s, a, sa)
+    t = Trade(
+        date=date,
+        account_id=acc_id,
+        ticker=ticker,
+        quantity=q,
+        side=s,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
     # bypass frozen + __post_init__ validation to reach the fallback branch
     object.__setattr__(t, "side", "RANDOM")
 
@@ -615,7 +863,7 @@ def test_cash_transaction_cash_effect_unsupported_type():
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
-    ct = CashTransaction(date, acc_id, a, t)
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
     # bypass frozen + __post_init__ validation to reach the fallback branch
     object.__setattr__(ct, "type", "RANDOM")
 
