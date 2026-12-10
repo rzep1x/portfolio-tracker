@@ -337,6 +337,74 @@ def test_position_from_trades_sell_with_loss():
     assert p.realized_pnl == Money(Decimal(-50), Currency.USD)
 
 
+def test_position_from_trades_sell_with_profit_uses_instrument_amount():
+    a1 = Money(Decimal(300), Currency.USD)
+    sa1 = Money(Decimal(1200), Currency.PLN)
+    a2 = Money(Decimal(400), Currency.USD)
+    sa2 = Money(Decimal(1600), Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    acc_id = 1
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.quantity == Decimal(0)
+    assert p.cost_basis == Money(Decimal(0), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(100), Currency.USD)
+
+
+def test_position_from_trades_sell_with_loss_uses_instrument_amount():
+    a1 = Money(Decimal(300), Currency.USD)
+    sa1 = Money(Decimal(1200), Currency.PLN)
+    a2 = Money(Decimal(100), Currency.USD)
+    sa2 = Money(Decimal(400), Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    acc_id = 1
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.quantity == Decimal(1)
+    assert p.cost_basis == Money(Decimal(150), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(-50), Currency.USD)
+
+
 def test_position_from_trades_sell_more_than_held():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
