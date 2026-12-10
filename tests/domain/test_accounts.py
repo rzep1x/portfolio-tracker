@@ -1,4 +1,4 @@
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, dataclass
 from datetime import datetime
 from decimal import Decimal
 
@@ -16,8 +16,11 @@ from portfolio_tracker.domain.transactions import (
 )
 
 
-# Minimal concrete subclass: Transaction is abstract, base validation is tested through it
+# Minimal concrete subclass: checks that Account relies only on the Transaction contract
+@dataclass(frozen=True)
 class DummyTransaction(Transaction):
+    amount: Money
+
     @property
     def cash_effect(self) -> Money:
         return self.amount
@@ -220,7 +223,7 @@ def test_account_from_transactions_deposit():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, a, 1, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
 
     acc = Account.from_transactions(info, [ct])
 
@@ -234,8 +237,8 @@ def test_account_from_transactions_deposit_and_withdraw():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
-    ct1 = CashTransaction(date1, a1, 1, CashTransactionType.DEPOSIT)
-    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.WITHDRAWAL)
+    ct1 = CashTransaction(date1, 1, a1, CashTransactionType.DEPOSIT)
+    ct2 = CashTransaction(date2, 1, a2, CashTransactionType.WITHDRAWAL)
 
     acc = Account.from_transactions(info, [ct1, ct2])
 
@@ -248,8 +251,8 @@ def test_account_from_transactions_transfer_in_and_transfer_out():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
-    ct1 = CashTransaction(date1, a1, 1, CashTransactionType.TRANSFER_IN)
-    ct2 = CashTransaction(date2, a2, 1, CashTransactionType.TRANSFER_OUT)
+    ct1 = CashTransaction(date1, 1, a1, CashTransactionType.TRANSFER_IN)
+    ct2 = CashTransaction(date2, 1, a2, CashTransactionType.TRANSFER_OUT)
 
     acc = Account.from_transactions(info, [ct1, ct2])
 
@@ -263,8 +266,8 @@ def test_account_from_transactions_buy_reduces_cash_by_settlement_amount():
     deposit = Money(Decimal(1000), Currency.PLN)
     a = Money(Decimal("190.12"), Currency.USD)
     sa = Money(Decimal("760.48"), Currency.PLN)
-    ct = CashTransaction(date1, deposit, 1, CashTransactionType.DEPOSIT)
-    t = Trade(date2, a, 1, "NVDA", Decimal(1), Side.BUY, sa)
+    ct = CashTransaction(date1, 1, deposit, CashTransactionType.DEPOSIT)
+    t = Trade(date2, 1, "NVDA", Decimal(1), Side.BUY, a, sa)
 
     acc = Account.from_transactions(info, [ct, t])
 
@@ -276,7 +279,7 @@ def test_account_from_transactions_buy_creates_position():
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal("190.12"), Currency.USD)
     sa = Money(Decimal("760.48"), Currency.PLN)
-    t = Trade(date, a, 1, "NVDA", Decimal(1), Side.BUY, sa)
+    t = Trade(date, 1, "NVDA", Decimal(1), Side.BUY, a, sa)
 
     acc = Account.from_transactions(info, [t])
 
@@ -294,8 +297,8 @@ def test_account_from_transactions_sell_increases_cash():
     a2 = Money(Decimal(150), Currency.USD)
     sa1 = Money(Decimal(800), Currency.PLN)
     sa2 = Money(Decimal(600), Currency.PLN)
-    t1 = Trade(date1, a1, 1, "NVDA", Decimal(2), Side.BUY, sa1)
-    t2 = Trade(date2, a2, 1, "NVDA", Decimal(1), Side.SELL, sa2)
+    t1 = Trade(date1, 1, "NVDA", Decimal(2), Side.BUY, a1, sa1)
+    t2 = Trade(date2, 1, "NVDA", Decimal(1), Side.SELL, a2, sa2)
 
     acc = Account.from_transactions(info, [t1, t2])
 
@@ -308,8 +311,8 @@ def test_account_from_transactions_two_tickers():
     date = datetime(2025, 11, 25, 12, 0)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    t1 = Trade(date, a1, 1, "NVDA", Decimal(1), Side.BUY, a1)
-    t2 = Trade(date, a2, 1, "AAPL", Decimal(2), Side.BUY, a2)
+    t1 = Trade(date, 1, "NVDA", Decimal(1), Side.BUY, a1, a1)
+    t2 = Trade(date, 1, "AAPL", Decimal(2), Side.BUY, a2, a2)
 
     acc = Account.from_transactions(info, [t1, t2])
 
@@ -324,8 +327,8 @@ def test_account_from_transactions_same_ticker_different_case():
     date1 = datetime(2025, 11, 25, 12, 0)
     date2 = datetime(2025, 11, 26, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t1 = Trade(date1, a, 1, "nvda", Decimal(1), Side.BUY, a)
-    t2 = Trade(date2, a, 1, "NVDA", Decimal(1), Side.BUY, a)
+    t1 = Trade(date1, 1, "nvda", Decimal(1), Side.BUY, a, a)
+    t2 = Trade(date2, 1, "NVDA", Decimal(1), Side.BUY, a, a)
 
     acc = Account.from_transactions(info, [t1, t2])
 
@@ -339,8 +342,8 @@ def test_account_from_transactions_unsorted():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
-    t1 = Trade(date1, a1, 1, "NVDA", Decimal(2), Side.BUY, a1)
-    t2 = Trade(date2, a2, 1, "NVDA", Decimal(1), Side.SELL, a2)
+    t1 = Trade(date1, 1, "NVDA", Decimal(2), Side.BUY, a1, a1)
+    t2 = Trade(date2, 1, "NVDA", Decimal(1), Side.SELL, a2, a2)
 
     acc = Account.from_transactions(info, [t2, t1])
 
@@ -354,8 +357,8 @@ def test_account_from_transactions_closed_position_is_kept():
     date2 = datetime(2025, 11, 26, 12, 0)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    t1 = Trade(date1, a1, 1, "NVDA", Decimal(2), Side.BUY, a1)
-    t2 = Trade(date2, a2, 1, "NVDA", Decimal(2), Side.SELL, a2)
+    t1 = Trade(date1, 1, "NVDA", Decimal(2), Side.BUY, a1, a1)
+    t2 = Trade(date2, 1, "NVDA", Decimal(2), Side.SELL, a2, a2)
 
     acc = Account.from_transactions(info, [t1, t2])
 
@@ -368,7 +371,7 @@ def test_account_from_transactions_trade_from_other_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(100), Currency.USD)
-    t = Trade(date, a, 2, "NVDA", Decimal(1), Side.BUY, a)
+    t = Trade(date, 2, "NVDA", Decimal(1), Side.BUY, a, a)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [t])
@@ -378,7 +381,7 @@ def test_account_from_transactions_cash_transaction_from_other_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    ct = CashTransaction(date, a, 2, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(date, 2, a, CashTransactionType.DEPOSIT)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [ct])
@@ -388,7 +391,7 @@ def test_account_from_transactions_trade_settlement_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal("190.12"), Currency.USD)
-    t = Trade(date, a, 1, "NVDA", Decimal(1), Side.BUY, a)
+    t = Trade(date, 1, "NVDA", Decimal(1), Side.BUY, a, a)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [t])
@@ -398,7 +401,7 @@ def test_account_from_transactions_cash_transaction_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.USD)
-    ct = CashTransaction(date, a, 1, CashTransactionType.DEPOSIT)
+    ct = CashTransaction(date, 1, a, CashTransactionType.DEPOSIT)
 
     with pytest.raises(ValueError):
         Account.from_transactions(info, [ct])
@@ -406,11 +409,31 @@ def test_account_from_transactions_cash_transaction_in_other_currency():
 
 def test_account_from_transactions_unsupported_transaction_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
-    a = Money(Decimal(1000), Currency.PLN)
-    t = DummyTransaction(date, a, 1)
+    t = Money(Decimal(1000), Currency.PLN)
 
     with pytest.raises(TypeError):
+        Account.from_transactions(info, [t])
+
+
+def test_account_from_transactions_custom_transaction_uses_cash_effect():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(1000), Currency.PLN)
+    t = DummyTransaction(date, 1, a)
+
+    acc = Account.from_transactions(info, [t])
+
+    assert acc.cash_balance == Money(Decimal(1000), Currency.PLN)
+    assert acc.positions == {}
+
+
+def test_account_from_transactions_custom_transaction_in_other_currency():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(1000), Currency.USD)
+    t = DummyTransaction(date, 1, a)
+
+    with pytest.raises(ValueError):
         Account.from_transactions(info, [t])
 
 

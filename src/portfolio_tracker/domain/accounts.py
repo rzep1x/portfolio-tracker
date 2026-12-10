@@ -7,7 +7,6 @@ from typing import Self
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
-    CashTransaction,
     Trade,
     Transaction,
 )
@@ -89,36 +88,29 @@ class Account:
     ) -> Self:
 
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
+
         if not isinstance(info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
         cash_balance = Money(Decimal(0), info.currency)
 
         for transaction in transactions:
             # 1. Type first, so wrong objects get TypeError:
-            if not isinstance(transaction, (Trade, CashTransaction)):
-                raise TypeError("Unsupported transaction type")
+            if not isinstance(transaction, Transaction):
+                raise TypeError("Unsupported transaction")
 
-            # 2. Account
+            # 2. Account validation
             if transaction.account_id != info.id:
                 raise ValueError("Transaction does not belong to this account")
 
-            # 3. Currency, cash balance and grouping
-            if isinstance(transaction, Trade):
-                if transaction.settlement_amount.currency != info.currency:
-                    raise ValueError(
-                        f"Trade: {transaction.quantity} {transaction.ticker} on {transaction.date} "
-                        f"have different settlement amount currency ({transaction.settlement_amount.currency}) "
-                        f"than account currency {info.currency}"
-                    )
-                trades_by_ticker[transaction.ticker].append(transaction)
+            # 3. Currency validation
+            if transaction.cash_effect.currency != info.currency:
+                raise ValueError(
+                    f"{transaction} currency differs from account currency {info.currency}"
+                )
 
-            else:  # CashTransaction
-                if transaction.amount.currency != info.currency:
-                    raise ValueError(
-                        f"Cash transaction: {transaction.amount} {transaction.type} on {transaction.date} "
-                        f"have different amount currency ({transaction.amount.currency}) "
-                        f"than account currency {info.currency}"
-                    )
+            match transaction:
+                case Trade():
+                    trades_by_ticker[transaction.ticker].append(transaction)
 
             cash_balance += transaction.cash_effect
 
@@ -126,4 +118,5 @@ class Account:
             ticker: Position.from_trades(trades)
             for ticker, trades in trades_by_ticker.items()
         }
+
         return cls(info, positions, cash_balance)

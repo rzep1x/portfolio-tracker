@@ -68,7 +68,7 @@ class Position:
         if len(tickers) != 1:
             raise ValueError("All trades must have the same ticker")
 
-        currencies = {trade.amount.currency for trade in trades}
+        currencies = {trade.instrument_amount.currency for trade in trades}
         if len(currencies) != 1:
             raise ValueError("All trades must be in the same currency")
 
@@ -82,7 +82,7 @@ class Position:
 
         # Starting values
         quantity = Decimal(0)
-        currency = trades[0].amount.currency
+        currency = trades[0].instrument_amount.currency
         cost_basis = Money(Decimal(0), currency)
         ticker = trades[0].ticker
         realized_pnl = Money(Decimal(0), currency)
@@ -91,7 +91,7 @@ class Position:
         for trade in trades:
             if trade.side == Side.BUY:
                 quantity += trade.quantity
-                cost_basis += trade.amount
+                cost_basis += trade.instrument_amount
             elif trade.side == Side.SELL:
                 if trade.quantity > quantity:
                     raise ValueError(
@@ -106,7 +106,7 @@ class Position:
                         cost_basis.amount * trade.quantity / quantity, currency
                     )
 
-                realized_pnl += trade.amount - sold_cost
+                realized_pnl += trade.instrument_amount - sold_cost
                 cost_basis -= sold_cost
                 quantity -= trade.quantity
 
