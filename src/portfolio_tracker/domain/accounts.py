@@ -67,8 +67,6 @@ class Account:
             raise ValueError(
                 "Currency of cash balance must be same as currency in info"
             )
-        if not self.cash_balance.amount.is_finite():
-            raise ValueError("Cash balance amount in the account must be finite number")
 
         for ticker, position in self.positions.items():
             if not isinstance(ticker, str):

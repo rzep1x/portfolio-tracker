@@ -34,8 +34,8 @@ class Position:
         # Cost basis validation
         if not isinstance(self.cost_basis, Money):
             raise TypeError("Cost basis must be Money type")
-        if not self.cost_basis.amount.is_finite() or self.cost_basis.amount < 0:
-            raise ValueError("Cost basis amount must be a non-negative finite number")
+        if self.cost_basis.amount < 0:
+            raise ValueError("Cost basis amount must be a non-negative number")
 
         # Closed position validation: quantity and cost basis amount must be both zero or positive
         if (self.quantity == 0) != (self.cost_basis.amount == 0):
@@ -51,9 +51,6 @@ class Position:
 
         if not isinstance(self.realized_pnl, Money):
             raise TypeError("Realized PnL must be Money type")
-
-        if not self.realized_pnl.amount.is_finite():
-            raise ValueError("Realized PnL amount must be a finite number")
 
         if self.realized_pnl.currency != self.cost_basis.currency:
             raise ValueError("Realized PnL must be in the same currency as cost basis")
@@ -131,8 +128,8 @@ class Position:
     def unrealized_pnl(self, actual_price: Money) -> Money:
         if not isinstance(actual_price, Money):
             raise TypeError("Actual price must be Money type")
-        if not actual_price.amount.is_finite() or actual_price.amount < 0:
-            raise ValueError("Actual price must be a non-negative finite number")
+        if actual_price.amount < 0:
+            raise ValueError("Actual price must be a non-negative number")
         if actual_price.currency != self.cost_basis.currency:
             raise ValueError("Actual price must be in the same currency as cost basis")
 
