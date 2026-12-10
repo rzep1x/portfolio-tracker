@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -7,7 +8,7 @@ from portfolio_tracker.domain.money import Money
 
 # TODO:
 #  - Handle fees on currency exchanges (fee as a field of Transaction,
-#    a new CashDirection member, or both)
+#    a new CashTransactionType member, or both)
 #  - Handle transfers between different accounts of one user
 #  - Validate datetimes so all dates are in the same time zone
 #  - Rethink naming of methods and attributes to avoid misunderstandings
@@ -26,7 +27,7 @@ class CashTransactionType(StrEnum):
 
 
 @dataclass(frozen=True)
-class Transaction:
+class Transaction(ABC):
     date: datetime
     amount: Money  # price x quantity, in instrument currency
     account_id: int
@@ -46,6 +47,12 @@ class Transaction:
             raise TypeError("Account id of the transaction cannot be bool type")
         if self.account_id <= 0:
             raise ValueError("Account id of the transaction must be a positive number")
+
+    @property
+    @abstractmethod
+    def cash_effect(self) -> Money:
+        """Signed change of account cash, in account currency."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -99,6 +106,16 @@ class Trade(Transaction):
         """
         return self.amount / self.quantity
 
+    @property
+    def cash_effect(self) -> Money:
+        match self.side:
+            case Side.SELL:
+                return self.settlement_amount
+            case Side.BUY:
+                return -self.settlement_amount
+            case _:
+                raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
+
 
 @dataclass(frozen=True)
 class CashTransaction(Transaction):
@@ -111,12 +128,12 @@ class CashTransaction(Transaction):
 
     @property
     def cash_effect(self) -> Money:
-        if self.type in (CashTransactionType.TRANSFER_IN, CashTransactionType.DEPOSIT):
-            return self.amount
-        elif self.type in (
-            CashTransactionType.TRANSFER_OUT,
-            CashTransactionType.WITHDRAWAL,
-        ):
-            return -self.amount
-
-        raise ValueError("Unsupported CashTransactionType in cash_effect method")
+        match self.type:
+            case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
+                return self.amount
+            case CashTransactionType.WITHDRAWAL | CashTransactionType.TRANSFER_OUT:
+                return -self.amount
+            case _:
+                raise ValueError(
+                    f"Unsupported CashTransactionType: {self.type} in cash_effect method"
+                )

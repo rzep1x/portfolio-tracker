@@ -15,6 +15,14 @@ from portfolio_tracker.domain.transactions import (
     Transaction,
 )
 
+
+# Minimal concrete subclass: Transaction is abstract, base validation is tested through it
+class DummyTransaction(Transaction):
+    @property
+    def cash_effect(self) -> Money:
+        return self.amount
+
+
 # AccountInfo tests
 
 
@@ -400,7 +408,7 @@ def test_account_from_transactions_unsupported_transaction_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     a = Money(Decimal(1000), Currency.PLN)
-    t = Transaction(date, a, 1)
+    t = DummyTransaction(date, a, 1)
 
     with pytest.raises(TypeError):
         Account.from_transactions(info, [t])
