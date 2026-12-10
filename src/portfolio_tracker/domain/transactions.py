@@ -54,7 +54,7 @@ class Trade(Transaction):
     ticker: str
     quantity: Decimal
     side: Side
-    instrument_amount: Money
+    instrument_amount: Money  # price x quantity, in instrument currency
     settlement_amount: (
         Money  # amount taken from / added to the account, in account currency
     )
@@ -125,7 +125,7 @@ class Trade(Transaction):
 
 @dataclass(frozen=True, kw_only=True)
 class CashTransaction(Transaction):
-    amount: Money
+    amount: Money  # Amount of money in account currency
     type: CashTransactionType
 
     def __post_init__(self):

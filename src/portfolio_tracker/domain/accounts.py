@@ -111,7 +111,6 @@ class Account:
             match transaction:
                 case Trade():
                     trades_by_ticker[transaction.ticker].append(transaction)
-
             cash_balance += transaction.cash_effect
 
         positions = {

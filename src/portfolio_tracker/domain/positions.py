@@ -113,7 +113,12 @@ class Position:
             else:
                 raise ValueError(f"Unsupported trade side: {trade.side}")
 
-        return cls(ticker=ticker, quantity=quantity, cost_basis=cost_basis, realized_pnl=realized_pnl)
+        return cls(
+            ticker=ticker,
+            quantity=quantity,
+            cost_basis=cost_basis,
+            realized_pnl=realized_pnl,
+        )
 
     @property
     def average_cost(self) -> Money | None:
