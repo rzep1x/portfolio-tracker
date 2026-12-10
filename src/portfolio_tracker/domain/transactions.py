@@ -50,7 +50,9 @@ class Transaction(ABC):
 
     @property
     @abstractmethod
-    def cash_effect(self) -> Money: ...
+    def cash_effect(self) -> Money:
+        """Signed change of account cash, in account currency."""
+        ...
 
 
 @dataclass(frozen=True)
