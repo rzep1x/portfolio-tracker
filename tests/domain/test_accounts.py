@@ -210,22 +210,6 @@ def test_account_cash_balance_different_currency():
         Account(info, {}, cash)
 
 
-def test_account_cash_balance_nan():
-    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    cash = Money(Decimal("NaN"), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Account(info, {}, cash)
-
-
-def test_account_cash_balance_infinity():
-    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    cash = Money(Decimal("Infinity"), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Account(info, {}, cash)
-
-
 # Account.from_transactions tests
 
 

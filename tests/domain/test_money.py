@@ -27,6 +27,21 @@ def test_money_create_currency_is_not_type_currency():
         Money(Decimal("15.15"), "USD")
 
 
+def test_money_create_amount_nan():
+    with pytest.raises(ValueError):
+        Money(Decimal("NaN"), Currency.PLN)
+
+
+def test_money_create_amount_infinity():
+    with pytest.raises(ValueError):
+        Money(Decimal("Infinity"), Currency.PLN)
+
+
+def test_money_create_amount_negative_infinity():
+    with pytest.raises(ValueError):
+        Money(Decimal("-Infinity"), Currency.PLN)
+
+
 def test_add_money():
     m1 = Money(Decimal("20.15"), Currency.PLN)
     m2 = Money(Decimal("10.20"), Currency.PLN)

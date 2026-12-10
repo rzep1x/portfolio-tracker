@@ -714,36 +714,6 @@ def test_position_quantity_infinite():
         Position(ticker="NVDA", quantity=Decimal("Infinity"), cost_basis=m)
 
 
-def test_position_cost_basis_nan():
-    m = Money(Decimal("NaN"), Currency.USD)
-    with pytest.raises(ValueError):
-        Position(ticker="NVDA", quantity=Decimal("0.4762"), cost_basis=m)
-
-
-def test_position_cost_basis_infinite():
-    m = Money(Decimal("Infinity"), Currency.USD)
-    with pytest.raises(ValueError):
-        Position(ticker="NVDA", quantity=Decimal("0.4762"), cost_basis=m)
-
-
-def test_position_realized_pnl_nan():
-    m = Money(Decimal("192.16"), Currency.USD)
-    pnl = Money(Decimal("NaN"), Currency.USD)
-    with pytest.raises(ValueError):
-        Position(
-            ticker="NVDA", quantity=Decimal("0.4762"), cost_basis=m, realized_pnl=pnl
-        )
-
-
-def test_position_realized_pnl_infinite():
-    m = Money(Decimal("192.16"), Currency.USD)
-    pnl = Money(Decimal("-Infinity"), Currency.USD)
-    with pytest.raises(ValueError):
-        Position(
-            ticker="NVDA", quantity=Decimal("0.4762"), cost_basis=m, realized_pnl=pnl
-        )
-
-
 def test_position_unrealized_pnl_profit():
     m = Money(Decimal(300), Currency.USD)
     p = Position(ticker="NVDA", quantity=Decimal(2), cost_basis=m)
@@ -804,24 +774,6 @@ def test_position_unrealized_pnl_negative_price():
     m = Money(Decimal(300), Currency.USD)
     p = Position(ticker="NVDA", quantity=Decimal(2), cost_basis=m)
     price = Money(Decimal(-200), Currency.USD)
-
-    with pytest.raises(ValueError):
-        p.unrealized_pnl(price)
-
-
-def test_position_unrealized_pnl_nan_price():
-    m = Money(Decimal(300), Currency.USD)
-    p = Position(ticker="NVDA", quantity=Decimal(2), cost_basis=m)
-    price = Money(Decimal("NaN"), Currency.USD)
-
-    with pytest.raises(ValueError):
-        p.unrealized_pnl(price)
-
-
-def test_position_unrealized_pnl_infinite_price():
-    m = Money(Decimal(300), Currency.USD)
-    p = Position(ticker="NVDA", quantity=Decimal(2), cost_basis=m)
-    price = Money(Decimal("Infinity"), Currency.USD)
 
     with pytest.raises(ValueError):
         p.unrealized_pnl(price)

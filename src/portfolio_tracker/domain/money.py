@@ -22,6 +22,8 @@ class Money:
             raise TypeError("Amount of money must be Decimal type")
         if not isinstance(self.currency, Currency):
             raise TypeError("Currency must be Currency type")
+        if not self.amount.is_finite():
+            raise ValueError("Amount of money must be a finite number")
 
     def currency_conversion(self, target: Currency, rate_to_target: Decimal):
         if not isinstance(target, Currency):

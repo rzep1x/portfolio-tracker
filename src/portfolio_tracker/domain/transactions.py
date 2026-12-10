@@ -84,23 +84,17 @@ class Trade(Transaction):
         # Instrument amount validation
         if not isinstance(self.instrument_amount, Money):
             raise TypeError("Instrument amount must be Money type")
-        if (
-            not self.instrument_amount.amount.is_finite()
-            or self.instrument_amount.amount <= 0
-        ):
+        if self.instrument_amount.amount <= 0:
             raise ValueError(
-                "Instrument amount of money in the Trade must be a positive finite number"
+                "Instrument amount of money in the Trade must be a positive number"
             )
 
         # Settlement_amount validation
         if not isinstance(self.settlement_amount, Money):
             raise TypeError("Settlement amount must be Money type")
-        if (
-            not self.settlement_amount.amount.is_finite()
-            or self.settlement_amount.amount <= 0
-        ):
+        if self.settlement_amount.amount <= 0:
             raise ValueError(
-                "Settlement amount of money in the Trade must be a positive finite number"
+                "Settlement amount of money in the Trade must be a positive number"
             )
 
     @property
@@ -134,9 +128,9 @@ class CashTransaction(Transaction):
         # Amount validation
         if not isinstance(self.amount, Money):
             raise TypeError("Amount must be Money type")
-        if not self.amount.amount.is_finite() or self.amount.amount <= 0:
+        if self.amount.amount <= 0:
             raise ValueError(
-                "Amount of money in the CashTransaction must be a positive finite number"
+                "Amount of money in the CashTransaction must be a positive number"
             )
 
         if not isinstance(self.type, CashTransactionType):

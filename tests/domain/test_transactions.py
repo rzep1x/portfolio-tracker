@@ -245,48 +245,6 @@ def test_trade_instrument_amount_is_zero():
         )
 
 
-def test_trade_instrument_amount_is_nan():
-    a = Money(Decimal("NaN"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    ticker = "NVDA"
-    q = Decimal("0.4762")
-    s = Side.BUY
-    sa = Money(Decimal("760.48"), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Trade(
-            date=date,
-            account_id=acc_id,
-            ticker=ticker,
-            quantity=q,
-            side=s,
-            instrument_amount=a,
-            settlement_amount=sa,
-        )
-
-
-def test_trade_instrument_amount_is_infinity():
-    a = Money(Decimal("Infinity"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    ticker = "NVDA"
-    q = Decimal("0.4762")
-    s = Side.BUY
-    sa = Money(Decimal("760.48"), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Trade(
-            date=date,
-            account_id=acc_id,
-            ticker=ticker,
-            quantity=q,
-            side=s,
-            instrument_amount=a,
-            settlement_amount=sa,
-        )
-
-
 def test_trade_settlement_amount_wrong_type():
     a = Money(Decimal("190.12"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0)
@@ -358,48 +316,6 @@ def test_trade_settlement_amount_is_zero():
     q = Decimal("0.4762")
     s = Side.BUY
     sa = Money(Decimal(0), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Trade(
-            date=date,
-            account_id=acc_id,
-            ticker=ticker,
-            quantity=q,
-            side=s,
-            instrument_amount=a,
-            settlement_amount=sa,
-        )
-
-
-def test_trade_settlement_amount_is_nan():
-    a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    ticker = "NVDA"
-    q = Decimal("0.4762")
-    s = Side.BUY
-    sa = Money(Decimal("NaN"), Currency.PLN)
-
-    with pytest.raises(ValueError):
-        Trade(
-            date=date,
-            account_id=acc_id,
-            ticker=ticker,
-            quantity=q,
-            side=s,
-            instrument_amount=a,
-            settlement_amount=sa,
-        )
-
-
-def test_trade_settlement_amount_is_infinity():
-    a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    ticker = "NVDA"
-    q = Decimal("0.4762")
-    s = Side.BUY
-    sa = Money(Decimal("Infinity"), Currency.PLN)
 
     with pytest.raises(ValueError):
         Trade(
@@ -713,26 +629,6 @@ def test_cash_transaction_amount_is_negative():
 
 def test_cash_transaction_amount_is_zero():
     a = Money(Decimal(0), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    t = CashTransactionType.DEPOSIT
-
-    with pytest.raises(ValueError):
-        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
-
-
-def test_cash_transaction_amount_is_nan():
-    a = Money(Decimal("NaN"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
-    acc_id = 1
-    t = CashTransactionType.DEPOSIT
-
-    with pytest.raises(ValueError):
-        CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
-
-
-def test_cash_transaction_amount_is_infinity():
-    a = Money(Decimal("Infinity"), Currency.PLN)
     date = datetime(2025, 11, 25, 12, 0)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
