@@ -1,3 +1,5 @@
+"""Money value object and supported currencies."""
+
 import functools
 from dataclasses import dataclass
 from decimal import Decimal
@@ -6,6 +8,8 @@ from typing import overload
 
 
 class Currency(StrEnum):
+    """ISO 4217 codes of the currencies the tracker supports."""
+
     PLN = "PLN"
     USD = "USD"
     EUR = "EUR"
@@ -14,6 +18,20 @@ class Currency(StrEnum):
 @functools.total_ordering
 @dataclass(frozen=True)
 class Money:
+    """Immutable amount of money in a single currency.
+
+    Arithmetic and comparisons are allowed only between amounts in the same
+    currency. To work across currencies, call 'currency_conversion' first.
+
+    Attributes:
+        amount: Exact, finite amount. Floats are rejected so no precision is lost.
+        currency: Currency of the amount.
+
+    Raises:
+        TypeError: If 'amount' is not Decimal or 'currency' is not Currency.
+        ValueError: If 'amount' is NaN or infinite.
+    """
+
     amount: Decimal
     currency: Currency
 
@@ -26,6 +44,22 @@ class Money:
             raise ValueError("Amount of money must be a finite number")
 
     def currency_conversion(self, target: Currency, rate_to_target: Decimal):
+        """Convert this amount to another currency.
+
+        Args:
+            target: Currency to convert to.
+            rate_to_target: How many units of 'target' one unit of
+                'self.currency' is worth. Must be 1 when 'target' equals
+                'self.currency'.
+
+        Returns:
+            A new Money in 'target'. The amount is not rounded.
+
+        Raises:
+            TypeError: If 'target' is not a Currency or rate is not a Decimal.
+            ValueError: If the rate is not positive and finite, or the rate
+                is not 1 for same-currency conversion.
+        """
         if not isinstance(target, Currency):
             raise TypeError("Target of currency conversion must be Currency type")
         if not isinstance(rate_to_target, Decimal):
@@ -43,22 +77,26 @@ class Money:
         return Money(target_amount, target)
 
     def _require_same_currency(self, other: Money):
+        """Raise ValueError if 'other' is in a different currency."""
         if self.currency != other.currency:
             raise ValueError("Cannot operate on two different currencies")
 
     def __add__(self, other: Money) -> Money:
+        """Return the sum. Raises ValueError if the currencies differ."""
         if not isinstance(other, Money):
             return NotImplemented
         self._require_same_currency(other)
         return Money(self.amount + other.amount, self.currency)
 
     def __sub__(self, other: Money) -> Money:
+        """Return the difference. Raises ValueError if the currencies differ."""
         if not isinstance(other, Money):
             return NotImplemented
         self._require_same_currency(other)
         return Money(self.amount - other.amount, self.currency)
 
     def __mul__(self, other: int | Decimal) -> Money:
+        """Scale the amount by a number, for example price * quantity."""
         if not isinstance(other, (int, Decimal)):
             return NotImplemented
         return Money(self.amount * other, self.currency)
@@ -73,6 +111,12 @@ class Money:
     def __truediv__(self, other: int | Decimal) -> Money: ...
 
     def __truediv__(self, other: Money | int | Decimal) -> Money | Decimal:
+        """Divide by a number to get Money, or by Money to get a plain ratio.
+
+        Raises:
+            ValueError: If dividing by Money in a different currency.
+            decimal.DivisionByZero: If the divisor is zero.
+        """
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented
 
@@ -83,10 +127,12 @@ class Money:
         return Decimal(self.amount / other.amount)
 
     def __lt__(self, other: Money) -> bool:
+        """Compare amounts. Raises ValueError if the currencies differ."""
         if not isinstance(other, Money):
             return NotImplemented
         self._require_same_currency(other)
         return self.amount < other.amount
 
     def __neg__(self) -> Money:
+        """Return the same amount with the opposite sign."""
         return Money(-self.amount, self.currency)
