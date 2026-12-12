@@ -14,7 +14,8 @@ from portfolio_tracker.domain.transactions import (
 )
 
 
-# Minimal concrete subclass: Transaction is abstract, base validation is tested through it
+# Minimal concrete subclass:
+# Transaction is abstract, base validation is tested through it
 class DummyTransaction(Transaction):
     @property
     def cash_effect(self) -> Money:

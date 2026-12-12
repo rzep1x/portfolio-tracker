@@ -1,3 +1,5 @@
+"""Transactions that change an account: trades and cash operations."""
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
@@ -15,11 +17,15 @@ from portfolio_tracker.domain.money import Money
 
 
 class Side(StrEnum):
+    """Direction of a trade."""
+
     BUY = "BUY"
     SELL = "SELL"
 
 
 class CashTransactionType(StrEnum):
+    """Kind of cash movement on an account."""
+
     WITHDRAWAL = "WITHDRAWAL"
     DEPOSIT = "DEPOSIT"
     TRANSFER_IN = "TRANSFER_IN"
@@ -28,6 +34,18 @@ class CashTransactionType(StrEnum):
 
 @dataclass(frozen=True, kw_only=True)
 class Transaction(ABC):
+    """Base class for every operation that changes an account.
+
+    Attributes:
+        date: When the transaction happened.
+        account_id: Positive id of the account it belongs to.
+
+    Raises:
+        TypeError: If `date` is not datetime or `account_id` is not int
+            (bool is rejected too).
+        ValueError: If `account_id` is not positive.
+    """
+
     date: datetime
     account_id: int
 
@@ -45,19 +63,33 @@ class Transaction(ABC):
     @property
     @abstractmethod
     def cash_effect(self) -> Money:
-        """Signed change of account cash, in account currency."""
+        """Signed change of account cash, in the account currency."""
         ...
 
 
 @dataclass(frozen=True, kw_only=True)
 class Trade(Transaction):
+    """Purchase or sale of an instrument.
+
+    Attributes:
+        ticker: Instrument symbol, stored stripped and uppercased.
+        quantity: Number of shares traded, positive.
+        side: Whether the instrument was bought or sold.
+        instrument_amount: ``price * quantity``, in the instrument currency.
+        settlement_amount: Amount taken from or added to the account,
+            in the account currency.
+
+    Raises:
+        TypeError: If any field has the wrong type.
+        ValueError: If `ticker` is empty, or `quantity`, `instrument_amount`
+            or `settlement_amount` is not positive.
+    """
+
     ticker: str
     quantity: Decimal
     side: Side
-    instrument_amount: Money  # price x quantity, in instrument currency
-    settlement_amount: (
-        Money  # amount taken from / added to the account, in account currency
-    )
+    instrument_amount: Money
+    settlement_amount: Money
 
     def __post_init__(self):
         super().__post_init__()
@@ -99,15 +131,12 @@ class Trade(Transaction):
 
     @property
     def price_per_share(self) -> Money:
-        """Average price per share (instrument_amount / quantity).
-
-        Not rounded: keeps full Decimal precision.
-        !!!Round only for display!!!.
-        """
+        """Average price per share, not rounded."""
         return self.instrument_amount / self.quantity
 
     @property
     def cash_effect(self) -> Money:
+        """Settlement amount: positive for SELL, negative for BUY."""
         match self.side:
             case Side.SELL:
                 return self.settlement_amount
@@ -119,7 +148,18 @@ class Trade(Transaction):
 
 @dataclass(frozen=True, kw_only=True)
 class CashTransaction(Transaction):
-    amount: Money  # Amount of money in account currency
+    """Cash moved into or out of an account.
+
+    Attributes:
+        amount: Positive amount, in the account currency. The sign comes from `type`.
+        type: Kind of cash movement.
+
+    Raises:
+        TypeError: If `amount` is not Money or `type` is not CashTransactionType.
+        ValueError: If `amount` is not positive.
+    """
+
+    amount: Money
     type: CashTransactionType
 
     def __post_init__(self):
@@ -138,6 +178,10 @@ class CashTransaction(Transaction):
 
     @property
     def cash_effect(self) -> Money:
+        """Amount signed by the transaction type.
+
+        Positive for DEPOSIT and TRANSFER_IN, negative for WITHDRAWAL and TRANSFER_OUT.
+        """
         match self.type:
             case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
                 return self.amount
@@ -145,5 +189,6 @@ class CashTransaction(Transaction):
                 return -self.amount
             case _:
                 raise ValueError(
-                    f"Unsupported CashTransactionType: {self.type} in cash_effect method"
+                    f"Unsupported CashTransactionType: "
+                    f"{self.type} in cash_effect method"
                 )

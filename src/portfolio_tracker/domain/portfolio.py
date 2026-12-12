@@ -1,3 +1,5 @@
+"""Portfolio of accounts and the totals computed across them."""
+
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
@@ -11,8 +13,19 @@ from portfolio_tracker.domain.transactions import Transaction
 
 @dataclass(frozen=True)
 class Portfolio:
+    """Accounts viewed together as one portfolio.
+
+    Attributes:
+        accounts: Accounts keyed by account id.
+
+    Raises:
+        TypeError: If `accounts` is not a dict, a key is not an int (bool is
+            rejected too) or a value is not an Account.
+        ValueError: If a key differs from the id of its account.
+    """
+
     # TODO: Implement functionality to calculate profit/loss on currency rates.
-    accounts: dict[int, Account]  # account_id -> Account
+    accounts: dict[int, Account]
 
     def __post_init__(self):
         if not isinstance(self.accounts, dict):
@@ -33,6 +46,25 @@ class Portfolio:
     def from_transactions(
         cls, infos: list[AccountInfo], transactions: list[Transaction]
     ) -> Self:
+        """Build a portfolio by replaying transactions on their accounts.
+
+        Args:
+            infos: One entry per account. An account without transactions gets
+                no positions and zero cash.
+            transactions: Transactions of all accounts. They do not have to be
+                sorted by date, but trades with identical `date` keep this order.
+
+        Returns:
+            A portfolio with one account for every entry in `infos`.
+
+        Raises:
+            TypeError: If an element of `infos` or `transactions` has the wrong
+                type.
+            ValueError: If account ids repeat, a transaction belongs to an
+                unknown account, or an account cannot be built from its
+                transactions (e.g. a currency mismatch or selling more than
+                held).
+        """
         # Infos validation
         if not all(isinstance(info, AccountInfo) for info in infos):
             raise TypeError("Every info must be AccountInfo type")
@@ -69,6 +101,14 @@ class Portfolio:
 
     @property
     def positions(self) -> dict[str, Position]:
+        """Positions summed across all accounts, keyed by ticker.
+
+        Closed positions (quantity 0) are included.
+
+        Raises:
+            ValueError: If the same ticker has different currencies in
+                different accounts.
+        """
         positions = {}
         # TODO(#5): assumes a ticker identifies one listing (e.g. VWCE.DE),
         #  so it has one currency across all accounts. Replace with Instrument.
@@ -82,6 +122,7 @@ class Portfolio:
 
     @property
     def cash_balances(self) -> dict[Currency, Money]:
+        """Cash summed across all accounts, separately for each currency."""
         cash_balances = {}
         for account in self.accounts.values():
             if account.cash_balance.currency not in cash_balances:
@@ -94,7 +135,7 @@ class Portfolio:
     def total_cash(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
     ) -> Money:
-        """Total cash across all accounts, converted to one currency.
+        """Sum cash across all accounts, converted to one currency.
 
         Args:
             base_currency: Currency of the result.
@@ -112,7 +153,7 @@ class Portfolio:
             Sum of all cash balances in `base_currency`. Not rounded.
 
         Raises:
-            TypeError: If `base_currency` or `rates` has a wrong type.
+            TypeError: If `base_currency` or `rates` has the wrong type.
             ValueError: If a currency with a non-zero balance has no rate.
         """
         if not isinstance(base_currency, Currency):
