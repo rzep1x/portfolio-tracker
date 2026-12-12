@@ -20,11 +20,11 @@ class Currency(StrEnum):
 class Money:
     """Immutable amount of money in a single currency.
 
-    Arithmetic and comparisons are allowed only between amounts in the same
+    Arithmetic and ordering comparisons are allowed only between amounts in the same
     currency. To work across currencies, call `currency_conversion` first.
 
     Attributes:
-        amount: Exact, finite amount. Floats are rejected so no precision is lost.
+        amount: Exact, finite amount. Must be a Decimal.
         currency: Currency of the amount.
 
     Raises:
