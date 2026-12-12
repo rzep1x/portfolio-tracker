@@ -43,7 +43,7 @@ class Money:
         if not self.amount.is_finite():
             raise ValueError("Amount of money must be a finite number")
 
-    def currency_conversion(self, target: Currency, rate_to_target: Decimal):
+    def currency_conversion(self, target: Currency, rate_to_target: Decimal) -> Money:
         """Convert this amount to another currency.
 
         Args:
@@ -76,7 +76,7 @@ class Money:
         target_amount = self.amount * rate_to_target
         return Money(target_amount, target)
 
-    def _require_same_currency(self, other: Money):
+    def _require_same_currency(self, other: Money) -> None:
         """Raise ValueError if `other` is in a different currency."""
         if self.currency != other.currency:
             raise ValueError("Cannot operate on two different currencies")
@@ -101,7 +101,7 @@ class Money:
             return NotImplemented
         return Money(self.amount * other, self.currency)
 
-    def __rmul__(self, other: int | Decimal):
+    def __rmul__(self, other: int | Decimal) -> Money:
         return self.__mul__(other)
 
     @overload
