@@ -42,7 +42,7 @@ class Transaction(ABC):
 
     Raises:
         TypeError: If `date` is not datetime or `account_id` is not int
-            (bool rejected too).
+            (bool is rejected too).
         ValueError: If `account_id` is not positive.
     """
 
@@ -63,7 +63,7 @@ class Transaction(ABC):
     @property
     @abstractmethod
     def cash_effect(self) -> Money:
-        """Signed change of account cash, in account currency."""
+        """Signed change of account cash, in the account currency."""
         ...
 
 
@@ -73,11 +73,11 @@ class Trade(Transaction):
 
     Attributes:
         ticker: Instrument symbol, stored stripped and uppercased.
-        quantity: Number of units traded, positive.
+        quantity: Number of shares traded, positive.
         side: Whether the instrument was bought or sold.
-        instrument_amount: Price x quantity, in instrument currency.
+        instrument_amount: ``price * quantity``, in the instrument currency.
         settlement_amount: Amount taken from or added to the account,
-            in account currency.
+            in the account currency.
 
     Raises:
         TypeError: If any field has the wrong type.
@@ -131,10 +131,7 @@ class Trade(Transaction):
 
     @property
     def price_per_share(self) -> Money:
-        """Average price per share.
-
-        Not rounded: keeps full Decimal precision.
-        """
+        """Average price per share, not rounded."""
         return self.instrument_amount / self.quantity
 
     @property
@@ -154,7 +151,7 @@ class CashTransaction(Transaction):
     """Cash moved into or out of an account.
 
     Attributes:
-        amount: Positive amount, in account currency. The sign comes from `type`.
+        amount: Positive amount, in the account currency. The sign comes from `type`.
         type: Kind of cash movement.
 
     Raises:

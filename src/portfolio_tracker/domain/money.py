@@ -56,9 +56,10 @@ class Money:
             A new Money in `target`. The amount is not rounded.
 
         Raises:
-            TypeError: If `target` is not a Currency or rate is not a Decimal.
-            ValueError: If the rate is not positive and finite, or the rate
-                is not 1 for same-currency conversion.
+            TypeError: If `target` is not Currency or `rate_to_target` is not
+                Decimal.
+            ValueError: If `rate_to_target` is not positive and finite, or is
+                not 1 for same-currency conversion.
         """
         if not isinstance(target, Currency):
             raise TypeError("Target of currency conversion must be Currency type")
@@ -96,7 +97,7 @@ class Money:
         return Money(self.amount - other.amount, self.currency)
 
     def __mul__(self, other: int | Decimal) -> Money:
-        """Scale the amount by a number, for example price * quantity."""
+        """Scale the amount by a number, for example ``price * quantity``."""
         if not isinstance(other, (int, Decimal)):
             return NotImplemented
         return Money(self.amount * other, self.currency)

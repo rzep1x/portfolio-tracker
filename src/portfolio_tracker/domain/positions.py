@@ -15,20 +15,21 @@ class Position:
     """Holding of one instrument, costed by the average cost method.
 
     A closed position has zero quantity and zero cost basis, but keeps its
-    realized PnL
+    realized PnL.
 
     Attributes:
         ticker: Instrument symbol, stored stripped and uppercased.
-        quantity: Number of shares held, zero or positive
+        quantity: Number of shares held, zero or positive.
         cost_basis: Total purchase cost of the held shares.
         realized_pnl: Profit or loss from sales, in the currency of `cost_basis`.
-            Passing None sets it to zero
+            Passing None sets it to zero.
 
     Raises:
-          TypeError: If any field has the wrong type.
-          ValueError: If `ticker` is empty, `quantity` is negative or not finite,
-            `cost_basis` is negative, oly one of the two is zero, or
-            `realized_pnl` is in a different currency than `cost_basis`.
+        TypeError: If any field has the wrong type.
+        ValueError: If `ticker` is empty, `quantity` is negative or not finite,
+            `cost_basis` is negative, only one of `quantity` and `cost_basis`
+            is zero, or `realized_pnl` is in a different currency than
+            `cost_basis`.
     """
 
     ticker: str
@@ -79,22 +80,22 @@ class Position:
 
     @classmethod
     def from_trades(cls, trades: list[Trade]) -> Self:
-        """Build a posiiton by replaying trades of one instrument.
+        """Build a position by replaying trades of one instrument.
 
         Cost basis and realized PnL come from `instrument_amount`, so they are
-            in instrument currency.
+        in the instrument currency.
 
         Args:
             trades: Non-empty list of trades with one ticker and one
-                instrument currency. They are sorted by date, and trades with the same
-                date keep the given order.
+                instrument currency. They do not have to be sorted by date, but
+                trades with the same date keep this order.
 
         Returns:
             The position left after all trades.
 
         Raises:
-            ValueError: If `trades` is empty, ticker or currencies differ, or
-                a sale exceeds the shares held at that point.
+            ValueError: If `trades` is empty, tickers or instrument currencies
+                differ, or a sale exceeds the shares held at that point.
         """
         # Validation
         if not trades:
@@ -171,14 +172,14 @@ class Position:
 
         Args:
             actual_price: Current price of one share, non-negative, in the
-                currency of `cost_basis.
+                currency of `cost_basis`.
 
         Returns:
-            Market value minus cost basis. Negative means a loss
+            Market value minus cost basis. Negative means a loss.
 
         Raises:
             TypeError: If `actual_price` is not Money.
-            ValueError: If `actual_price` is negative or in different
+            ValueError: If `actual_price` is negative or in a different
                 currency than `cost_basis`.
         """
         if not isinstance(actual_price, Money):

@@ -120,7 +120,7 @@ class Account:
         Cash starts at zero. Nothing stops it from becoming negative.
 
         Args:
-            info: Data of the account.
+            info: Static data of the account.
             transactions: Transactions of this account. They do not have to be
                 sorted by date, but trades with the same date keep this order.
 

@@ -25,7 +25,7 @@ class Portfolio:
     """
 
     # TODO: Implement functionality to calculate profit/loss on currency rates.
-    accounts: dict[int, Account]  # account_id -> Account
+    accounts: dict[int, Account]
 
     def __post_init__(self):
         if not isinstance(self.accounts, dict):
@@ -58,7 +58,7 @@ class Portfolio:
             A portfolio with one account for every entry in `infos`.
 
         Raises:
-            TypeError: If an element of `infos` or `transactions` has a wrong
+            TypeError: If an element of `infos` or `transactions` has the wrong
                 type.
             ValueError: If account ids repeat, a transaction belongs to an
                 unknown account, or an account cannot be built from its
@@ -135,7 +135,7 @@ class Portfolio:
     def total_cash(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
     ) -> Money:
-        """Total cash across all accounts, converted to one currency.
+        """Sum cash across all accounts, converted to one currency.
 
         Args:
             base_currency: Currency of the result.
@@ -153,7 +153,7 @@ class Portfolio:
             Sum of all cash balances in `base_currency`. Not rounded.
 
         Raises:
-            TypeError: If `base_currency` or `rates` has a wrong type.
+            TypeError: If `base_currency` or `rates` has the wrong type.
             ValueError: If a currency with a non-zero balance has no rate.
         """
         if not isinstance(base_currency, Currency):
