@@ -52,7 +52,7 @@ class Portfolio:
             infos: One entry per account. An account without transactions gets
                 no positions and zero cash.
             transactions: Transactions of all accounts. They do not have to be
-                sorted by date, but trades with the same date keep this order.
+                sorted by date, but trades with identical `date` keep this order.
 
         Returns:
             A portfolio with one account for every entry in `infos`.

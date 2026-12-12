@@ -122,7 +122,7 @@ class Account:
         Args:
             info: Static data of the account.
             transactions: Transactions of this account. They do not have to be
-                sorted by date, but trades with the same date keep this order.
+                sorted by date, but trades with identical `date` keep this order.
 
         Returns:
             The account with its positions (closed ones included) and cash.

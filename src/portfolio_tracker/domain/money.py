@@ -116,7 +116,8 @@ class Money:
 
         Raises:
             ValueError: If dividing by Money in a different currency.
-            decimal.DivisionByZero: If the divisor is zero.
+            decimal.DivisionByZero: If the divisor is zero and the amount is not.
+            decimal.InvalidOperation: If the amount and the divisor are both zero.
         """
         if not isinstance(other, (Money, int, Decimal)):
             return NotImplemented

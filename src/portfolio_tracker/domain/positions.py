@@ -88,7 +88,7 @@ class Position:
         Args:
             trades: Non-empty list of trades with one ticker and one
                 instrument currency. They do not have to be sorted by date, but
-                trades with the same date keep this order.
+                trades with identical `date` keep this order.
 
         Returns:
             The position left after all trades.
