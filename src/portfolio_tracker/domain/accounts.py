@@ -1,3 +1,5 @@
+"""Brokerage accounts and their state built from transactions."""
+
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
@@ -13,11 +15,26 @@ from portfolio_tracker.domain.transactions import (
 
 
 class Broker(StrEnum):
+    """Brokers whose accounts are supported."""
+
     XTB = "XTB"
 
 
 @dataclass(frozen=True)
 class AccountInfo:
+    """Static data of a brokerage account.
+
+    Attributes:
+        id: Positive id of the account.
+        name: Account name, not blank.
+        broker: Broker that holds the account.
+        currency: Currency of the account's cash and settlement amounts.
+
+    Raises:
+        TypeError: If any field has the wrong type (bool is rejected for `id`).
+        ValueError: If `id` is not positive or `name` is blank.
+    """
+
     id: int
     name: str
     broker: Broker
@@ -49,6 +66,20 @@ class AccountInfo:
 
 @dataclass(frozen=True)
 class Account:
+    """State of one account: its positions and cash.
+
+    Attributes:
+        info: Static data of the account.
+        positions: Positions keyed by ticker, each in its instrument currency.
+        cash_balance: Cash in the account currency. May be negative.
+
+    Raises:
+        TypeError: If `info`, `positions`, `cash_balance` or an entry of
+            `positions` has the wrong type.
+        ValueError: If `cash_balance` is not in the account currency, or a key
+            of `positions` differs from the ticker of its position.
+    """
+
     info: AccountInfo
     positions: dict[str, Position]
     cash_balance: Money
@@ -84,7 +115,24 @@ class Account:
     def from_transactions(
         cls, info: AccountInfo, transactions: list[Transaction]
     ) -> Self:
+        """Build an account by replaying its transactions.
 
+        Cash starts at zero. Nothing stops it from becoming negative.
+
+        Args:
+            info: Data of the account.
+            transactions: Transactions of this account. They do not have to be
+                sorted by date, but trades with the same date keep this order.
+
+        Returns:
+            The account with its positions (closed ones included) and cash.
+
+        Raises:
+            TypeError: If `info` or a transaction has the wrong type.
+            ValueError: If a transaction belongs to another account, its cash
+                effect is not in the account currency, or a position cannot be
+                built from its trades (e.g. selling more than held).
+        """
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
 
         if not isinstance(info, AccountInfo):
