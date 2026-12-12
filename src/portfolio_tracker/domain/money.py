@@ -21,15 +21,15 @@ class Money:
     """Immutable amount of money in a single currency.
 
     Arithmetic and comparisons are allowed only between amounts in the same
-    currency. To work across currencies, call 'currency_conversion' first.
+    currency. To work across currencies, call `currency_conversion` first.
 
     Attributes:
         amount: Exact, finite amount. Floats are rejected so no precision is lost.
         currency: Currency of the amount.
 
     Raises:
-        TypeError: If 'amount' is not Decimal or 'currency' is not Currency.
-        ValueError: If 'amount' is NaN or infinite.
+        TypeError: If `amount` is not Decimal or `currency` is not Currency.
+        ValueError: If `amount` is NaN or infinite.
     """
 
     amount: Decimal
@@ -48,15 +48,15 @@ class Money:
 
         Args:
             target: Currency to convert to.
-            rate_to_target: How many units of 'target' one unit of
-                'self.currency' is worth. Must be 1 when 'target' equals
-                'self.currency'.
+            rate_to_target: How many units of `target` one unit of
+                `self.currency` is worth. Must be 1 when `target` equals
+                `self.currency`.
 
         Returns:
-            A new Money in 'target'. The amount is not rounded.
+            A new Money in `target`. The amount is not rounded.
 
         Raises:
-            TypeError: If 'target' is not a Currency or rate is not a Decimal.
+            TypeError: If `target` is not a Currency or rate is not a Decimal.
             ValueError: If the rate is not positive and finite, or the rate
                 is not 1 for same-currency conversion.
         """
@@ -77,7 +77,7 @@ class Money:
         return Money(target_amount, target)
 
     def _require_same_currency(self, other: Money):
-        """Raise ValueError if 'other' is in a different currency."""
+        """Raise ValueError if `other` is in a different currency."""
         if self.currency != other.currency:
             raise ValueError("Cannot operate on two different currencies")
 

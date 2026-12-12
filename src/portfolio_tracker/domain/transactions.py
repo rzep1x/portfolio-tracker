@@ -41,9 +41,9 @@ class Transaction(ABC):
         account_id: Positive id of the account it belongs to.
 
     Raises:
-        TypeError: If 'date' is not datetime or 'account_id' is not int
+        TypeError: If `date` is not datetime or `account_id` is not int
             (bool rejected too).
-        ValueError: If 'account_id' is not positive.
+        ValueError: If `account_id` is not positive.
     """
 
     date: datetime
@@ -81,8 +81,8 @@ class Trade(Transaction):
 
     Raises:
         TypeError: If any field has the wrong type.
-        ValueError: If 'ticker' is empty, or 'quantity', 'instrument_amount'
-            or 'settlement_amount' is not positive.
+        ValueError: If `ticker` is empty, or `quantity`, `instrument_amount`
+            or `settlement_amount` is not positive.
     """
 
     ticker: str
@@ -154,12 +154,12 @@ class CashTransaction(Transaction):
     """Cash moved into or out of an account.
 
     Attributes:
-        amount: Positive amount, in account currency. The sign comes from 'type'.
+        amount: Positive amount, in account currency. The sign comes from `type`.
         type: Kind of cash movement.
 
     Raises:
-        TypeError: If 'amount' is not Money or 'type' is not CashTransactionType.
-        ValueError: If 'amount' is not positive.
+        TypeError: If `amount` is not Money or `type` is not CashTransactionType.
+        ValueError: If `amount` is not positive.
     """
 
     amount: Money
