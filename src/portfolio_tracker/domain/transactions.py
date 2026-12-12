@@ -181,7 +181,10 @@ class CashTransaction(Transaction):
 
     @property
     def cash_effect(self) -> Money:
-        """Amount: positive for DEPOSIT and TRANSFER_IN, negative otherwise."""
+        """Amount signed by the transaction type.
+
+        Positive for DEPOSIT and TRANSFER_IN, negative for WITHDRAWAL and TRANSFER_OUT.
+        """
         match self.type:
             case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
                 return self.amount
