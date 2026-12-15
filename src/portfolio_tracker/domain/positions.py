@@ -22,7 +22,6 @@ class Position:
         quantity: Number of shares held, zero or positive.
         cost_basis: Total purchase cost of the held shares.
         realized_pnl: Profit or loss from sales, in the currency of `cost_basis`.
-            Passing None sets it to zero.
 
     Raises:
         TypeError: If any field has the wrong type.
@@ -35,9 +34,9 @@ class Position:
     ticker: str
     quantity: Decimal
     cost_basis: Money
-    realized_pnl: Money | None = None
+    realized_pnl: Money
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # Ticker validation
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker must be str type")
@@ -67,11 +66,6 @@ class Position:
             )
 
         # Realized PnL validation
-        if self.realized_pnl is None:
-            object.__setattr__(
-                self, "realized_pnl", Money(Decimal(0), self.cost_basis.currency)
-            )
-
         if not isinstance(self.realized_pnl, Money):
             raise TypeError("Realized PnL must be Money type")
 
