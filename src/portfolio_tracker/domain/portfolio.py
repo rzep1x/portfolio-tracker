@@ -27,7 +27,7 @@ class Portfolio:
     # TODO: Implement functionality to calculate profit/loss on currency rates.
     accounts: dict[int, Account]
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.accounts, dict):
             raise TypeError("Accounts must be dict type")
 

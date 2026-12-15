@@ -40,7 +40,7 @@ class AccountInfo:
     broker: Broker
     currency: Currency
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # ID validation
         if not isinstance(self.id, int):
             raise TypeError("ID of the account must be int type")
@@ -84,7 +84,7 @@ class Account:
     positions: dict[str, Position]
     cash_balance: Money
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # Info validation
         if not isinstance(self.info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
