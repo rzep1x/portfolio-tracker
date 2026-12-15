@@ -35,7 +35,7 @@ class Money:
     amount: Decimal
     currency: Currency
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.amount, Decimal):
             raise TypeError("Amount of money must be Decimal type")
         if not isinstance(self.currency, Currency):
