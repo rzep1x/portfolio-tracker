@@ -49,7 +49,7 @@ class Transaction(ABC):
     date: datetime
     account_id: int
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.date, datetime):
             raise TypeError("Date must be datetime type")
 
@@ -91,7 +91,7 @@ class Trade(Transaction):
     instrument_amount: Money
     settlement_amount: Money
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
 
         # Ticker validation
@@ -162,7 +162,7 @@ class CashTransaction(Transaction):
     amount: Money
     type: CashTransactionType
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
 
         # Amount validation
