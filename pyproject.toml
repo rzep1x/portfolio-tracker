@@ -34,7 +34,3 @@ convention = "google"
 [tool.mypy]
 strict = true
 files = ["src"]
-
-[[tool.mypy.overrides]]
-module = "tests.*"
-disallow_untyped_defs = false
