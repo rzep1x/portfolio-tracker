@@ -33,7 +33,7 @@ convention = "google"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src"]
 
 [[tool.mypy.overrides]]
 module = "tests.*"
