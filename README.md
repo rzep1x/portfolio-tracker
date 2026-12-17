@@ -1,0 +1,156 @@
+# Portfolio Tracker
+
+![CI](https://github.com/rzep1x/portfolio-tracker/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.14-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+A broker-agnostic investment portfolio tracker for people who hold several
+brokerage accounts in different currencies — with profit split into the part
+earned on price and the part earned (or lost) on currency.
+
+<!-- After v1: add a link to the live demo and a screenshot here. -->
+
+> **Status:** early development. The domain layer (money, transactions,
+> positions, accounts, portfolio) is in place and covered by unit tests.
+> Next up: broker import, market data and a Streamlit dashboard — see the
+> [Roadmap](#roadmap).
+
+## Why
+
+Many investors split their money across several accounts at one broker
+(e.g. separate PLN, EUR and USD accounts plus a tax-advantaged retirement
+account), move cash between them and convert currencies along the way.
+Typical tracking apps either ignore that structure or mix it up, so it is hard
+to answer simple questions:
+
+- How much did I actually earn on a position — and how much of it came from
+  the exchange rate rather than the price?
+- What did currency conversions between my accounts cost me?
+- How does my portfolio compare with simply buying an index fund?
+
+## Planned features (v1)
+
+- **Import** — load transaction history from XTB (CSV) for several accounts
+  at once.
+- **Portfolio** — positions with quantity, average cost, market value,
+  allocation, price gain, currency gain, dividends and total return, in your
+  base currency (e.g. PLN).
+- **Benchmark** — compare your portfolio with "what if the same deposits had
+  gone into an index ETF", with currency effects included.
+- **Dashboard** — a Streamlit app with a positions table and charts, deployed
+  as a public demo on sample data.
+
+## Design principles
+
+- **Transactions are the single source of truth.** Positions, balances and
+  the portfolio are never stored — they are recomputed from transactions.
+- **Accounts are computed separately, then combined.** Each account is
+  calculated on its own; the portfolio view aggregates finished positions.
+- **Exact money arithmetic.** All amounts use `Decimal`, never `float`, and
+  are not rounded during calculations — only for display.
+- **No silent currency mixing.** Adding or comparing amounts in different
+  currencies raises an error; conversion is always explicit.
+- **One ticker = one listing** (e.g. `VWCE.DE`), traded in one currency.
+- **Full history per account.** Each account is built from its complete
+  transaction history.
+- **Broker-agnostic core.** Broker-specific logic lives only in import
+  parsers; the domain knows nothing about any particular broker.
+- **Pure domain layer.** No database, HTTP or external API calls in
+  `domain/`; exchange rates and the base currency are passed in.
+- **Interfaces share one service layer.** The Streamlit app and the REST API
+  call the same services, so business logic is never duplicated in a UI.
+
+## Architecture
+
+Target architecture — today only the domain layer exists:
+
+```
+UI (Streamlit, later React)  ─┐
+REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure logic)
+                                            ├─▶ Importers (XTB, more later)
+                                            ├─▶ Market data (prices, NBP rates)
+                                            └─▶ Repositories ─▶ PostgreSQL
+```
+
+```
+src/portfolio_tracker/
+└── domain/            # money, transactions, positions, accounts, portfolio
+tests/
+└── domain/            # unit tests for the domain layer
+```
+
+## Tech stack
+
+| Area            | Now                          | Planned                                          |
+|-----------------|------------------------------|--------------------------------------------------|
+| Language        | Python 3.14                  |                                                  |
+| Tooling         | uv, ruff, mypy (strict)      |                                                  |
+| Testing / CI    | pytest, GitHub Actions       | coverage report, integration tests on PostgreSQL |
+| Market data     | —                            | Stooq / yfinance (prices), NBP API (exchange rates) |
+| Data            | —                            | PostgreSQL, SQLAlchemy, Alembic, Docker          |
+| Interfaces      | —                            | Streamlit (v1); FastAPI, React + TypeScript (later) |
+
+## Getting started
+
+Requires [uv](https://docs.astral.sh/uv/) (it installs the right Python
+version automatically). Python 3.14 is required: the code relies on its
+deferred evaluation of annotations (PEP 649).
+
+```bash
+git clone https://github.com/rzep1x/portfolio-tracker.git
+cd portfolio-tracker
+uv sync
+```
+
+Run the same checks as CI:
+
+```bash
+uv run ruff check .
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+## Roadmap
+
+The order below is the general direction and may change.
+
+### v1
+
+- [x] Domain model: money, transactions, positions, accounts, portfolio
+- [x] CI: linting, formatting, strict type checking, tests
+- [ ] Domain refinements: profit in account currency, fees, dividends,
+      transaction IDs, time-zone-aware dates
+- [ ] Broker import: XTB parser and a synthetic sample file
+- [ ] Market data: prices and NBP exchange rates; portfolio value,
+      allocation and unrealized gain
+- [ ] Benchmark comparison
+- [ ] Streamlit dashboard, deployed as a public demo
+- [ ] Storage: PostgreSQL in Docker, SQLAlchemy models, Alembic migrations,
+      repositories
+
+### After v1
+
+- [ ] AI assistant: chat with tool calling over your portfolio
+- [ ] REST API (FastAPI) and web frontend (React + TypeScript)
+- [ ] Instrument model ([#5](https://github.com/rzep1x/portfolio-tracker/issues/5))
+
+Later ideas: ETF breakdown into underlying companies, dividend calendar,
+target allocation, stock splits, tax report (PIT-38), mobile-friendly PWA,
+multi-user accounts, more brokers.
+
+## Development
+
+- Work happens on short-lived branches (`feature/`, `fix/`, `refactor/`,
+  `docs/`, `chore/`) merged through pull requests.
+- Every pull request must pass CI: ruff, mypy (strict) and pytest.
+- Tests use synthetic data only — no real broker exports are committed.
+
+## License
+
+[MIT](LICENSE)
+
+## Author
+
+Filip Rzepkowski — [GitHub](https://github.com/rzep1x) ·
+[LinkedIn](https://www.linkedin.com/in/filip-rzepkowski-9363333b5/)
