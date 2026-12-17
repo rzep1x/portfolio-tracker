@@ -5,6 +5,7 @@ readme = "README.md"
 authors = [
     { name = "Filip Rzepkowski"}
 ]
+description = "Multi-account investment portfolio tracker with currency-aware P&L"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
