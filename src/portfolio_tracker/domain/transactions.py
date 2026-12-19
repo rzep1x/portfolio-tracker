@@ -39,6 +39,7 @@ class Transaction(ABC):
     Attributes:
         date: When the transaction happened.
         account_id: Positive id of the account it belongs to.
+        external_id: Id provided from broker
 
     Raises:
         TypeError: If `date` is not datetime or `account_id` is not int
@@ -48,6 +49,7 @@ class Transaction(ABC):
 
     date: datetime
     account_id: int
+    external_id: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.date, datetime):
@@ -59,6 +61,8 @@ class Transaction(ABC):
             raise TypeError("Account id of the transaction cannot be bool type")
         if self.account_id <= 0:
             raise ValueError("Account id of the transaction must be a positive number")
+        if not isinstance(self.external_id, (str, None)):
+            raise TypeError("Error must be str or None typw")
 
     @property
     @abstractmethod
