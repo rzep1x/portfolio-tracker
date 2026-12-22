@@ -110,6 +110,48 @@ def test_transaction_subclass_without_cash_effect_is_abstract():
         NoCashEffectTransaction(date=date, account_id=acc_id)
 
 
+def test_transaction_external_id_default_none():
+    date = datetime(2025, 11, 25, 12, 0)
+    t = DummyTransaction(date=date, account_id=1)
+
+    assert t.external_id is None
+
+
+def test_transaction_external_id_whitespace_is_stripped():
+    date = datetime(2025, 11, 25, 12, 0)
+    t = DummyTransaction(date=date, account_id=1, external_id=" \t123456\n")
+
+    assert t.external_id == "123456"
+
+
+def test_transaction_external_id_case_is_preserved():
+    date = datetime(2025, 11, 25, 12, 0)
+    t = DummyTransaction(date=date, account_id=1, external_id="aBc123")
+
+    assert t.external_id == "aBc123"
+
+
+def test_transaction_external_id_wrong_type():
+    date = datetime(2025, 11, 25, 12, 0)
+
+    with pytest.raises(TypeError, match=r"(?i)external.?id"):
+        DummyTransaction(date=date, account_id=1, external_id=123456)
+
+
+def test_transaction_external_id_empty():
+    date = datetime(2025, 11, 25, 12, 0)
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        DummyTransaction(date=date, account_id=1, external_id="")
+
+
+def test_transaction_external_id_whitespace():
+    date = datetime(2025, 11, 25, 12, 0)
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        DummyTransaction(date=date, account_id=1, external_id="   ")
+
+
 # Trade tests
 
 
@@ -570,6 +612,24 @@ def test_trade_is_frozen():
         t.ticker = "AAPL"
 
 
+def test_trade_external_id():
+    a = Money(Decimal("190.12"), Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=sa,
+        external_id=" 123456 ",
+    )
+
+    assert t.external_id == "123456"
+
+
 # CashTransaction tests
 
 
@@ -647,6 +707,17 @@ def test_cash_transaction_is_frozen():
 
     with pytest.raises(FrozenInstanceError):
         ct.type = CashTransactionType.WITHDRAWAL
+
+
+def test_cash_transaction_external_id():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    t = CashTransactionType.DEPOSIT
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=t, external_id=" 123456 "
+    )
+
+    assert ct.external_id == "123456"
 
 
 def test_cash_transaction_cash_effect_deposit():
