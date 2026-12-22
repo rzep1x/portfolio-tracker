@@ -39,12 +39,13 @@ class Transaction(ABC):
     Attributes:
         date: When the transaction happened.
         account_id: Positive id of the account it belongs to.
-        external_id: Id provided from broker
+        external_id: Id given by the broker, stored stripped. Unique within one
+            account. None for transactions entered by hand.
 
     Raises:
-        TypeError: If `date` is not datetime or `account_id` is not int
-            (bool is rejected too).
-        ValueError: If `account_id` is not positive.
+        TypeError: If `date` is not datetime, `account_id` is not int
+            (bool is rejected too) or `external_id` is not str or None.
+        ValueError: If `account_id` is not positive or `external_id` is blank.
     """
 
     date: datetime
@@ -61,8 +62,13 @@ class Transaction(ABC):
             raise TypeError("Account id of the transaction cannot be bool type")
         if self.account_id <= 0:
             raise ValueError("Account id of the transaction must be a positive number")
-        if not isinstance(self.external_id, (str, None)):
-            raise TypeError("Error must be str or None typw")
+        if self.external_id is not None and not isinstance(self.external_id, str):
+            raise TypeError("External id must be str or None")
+
+        if isinstance(self.external_id, str):
+            object.__setattr__(self, "external_id", self.external_id.strip())
+            if not self.external_id:
+                raise ValueError("External id of the transaction cannot be empty")
 
     @property
     @abstractmethod

@@ -130,8 +130,9 @@ class Account:
         Raises:
             TypeError: If `info` or a transaction has the wrong type.
             ValueError: If a transaction belongs to another account, its cash
-                effect is not in the account currency, or a position cannot be
-                built from its trades (e.g. selling more than held).
+                effect is not in the account currency, two transactions have the
+                same `external_id`, or a position cannot be built from its trades
+                (e.g. selling more than held).
         """
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
 
@@ -139,6 +140,8 @@ class Account:
             raise TypeError("Account info in account must be AccountInfo type")
         cash_balance = Money(Decimal(0), info.currency)
 
+        # Validation: check if there are duplicates in external ids
+        found_external_ids = set()
         for transaction in transactions:
             # 1. Type first, so wrong objects get TypeError:
             if not isinstance(transaction, Transaction):
@@ -154,6 +157,13 @@ class Account:
                     f"{transaction} currency differs from "
                     f"account currency {info.currency}"
                 )
+
+            if transaction.external_id is not None:
+                if transaction.external_id in found_external_ids:
+                    raise ValueError(
+                        f"Duplicate external id: {transaction.external_id}"
+                    )
+                found_external_ids.add(transaction.external_id)
 
             match transaction:
                 case Trade():
