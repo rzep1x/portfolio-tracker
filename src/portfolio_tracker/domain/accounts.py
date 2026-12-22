@@ -140,7 +140,6 @@ class Account:
             raise TypeError("Account info in account must be AccountInfo type")
         cash_balance = Money(Decimal(0), info.currency)
 
-        # Validation: check if there are duplicates in external ids
         found_external_ids = set()
         for transaction in transactions:
             # 1. Type first, so wrong objects get TypeError:
@@ -158,6 +157,7 @@ class Account:
                     f"account currency {info.currency}"
                 )
 
+            # 4. Validation if there are duplicates in external ids
             if transaction.external_id is not None:
                 if transaction.external_id in found_external_ids:
                     raise ValueError(
