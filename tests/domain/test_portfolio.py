@@ -296,6 +296,58 @@ def test_portfolio_from_transactions_transaction_in_wrong_currency():
         Portfolio.from_transactions([info], [ct])
 
 
+def test_portfolio_from_transactions_same_external_id_on_two_accounts():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date,
+        account_id=1,
+        amount=a1,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+    ct2 = CashTransaction(
+        date=date,
+        account_id=2,
+        amount=a2,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [ct1, ct2])
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal(1000), Currency.PLN)
+    assert portfolio.accounts[2].cash_balance == Money(Decimal(300), Currency.PLN)
+
+
+def test_portfolio_from_transactions_duplicate_external_id_in_one_account():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=a1,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+    ct2 = CashTransaction(
+        date=date2,
+        account_id=1,
+        amount=a2,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        Portfolio.from_transactions([info], [ct1, ct2])
+
+
 # Portfolio.positions tests
 
 

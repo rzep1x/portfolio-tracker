@@ -574,6 +574,170 @@ def test_account_from_transactions_custom_transaction_in_other_currency():
         Account.from_transactions(info, [t])
 
 
+def test_account_from_transactions_duplicate_external_id():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=a1,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+    ct2 = CashTransaction(
+        date=date2,
+        account_id=1,
+        amount=a2,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        Account.from_transactions(info, [ct1, ct2])
+
+
+def test_account_from_transactions_duplicate_external_id_after_strip():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=a1,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+    ct2 = CashTransaction(
+        date=date2,
+        account_id=1,
+        amount=a2,
+        type=CashTransactionType.DEPOSIT,
+        external_id=" 123456 ",
+    )
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        Account.from_transactions(info, [ct1, ct2])
+
+
+def test_account_from_transactions_duplicate_external_id_trade_and_cash():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    deposit = Money(Decimal(1000), Currency.USD)
+    a = Money(Decimal(200), Currency.USD)
+    ct = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=deposit,
+        type=CashTransactionType.DEPOSIT,
+        external_id="123456",
+    )
+    t = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+        external_id="123456",
+    )
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        Account.from_transactions(info, [ct, t])
+
+
+def test_account_from_transactions_external_id_different_case():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0)
+    date2 = datetime(2025, 11, 26, 12, 0)
+    a1 = Money(Decimal(1000), Currency.PLN)
+    a2 = Money(Decimal(300), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=a1,
+        type=CashTransactionType.DEPOSIT,
+        external_id="abc123",
+    )
+    ct2 = CashTransaction(
+        date=date2,
+        account_id=1,
+        amount=a2,
+        type=CashTransactionType.DEPOSIT,
+        external_id="ABC123",
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.cash_balance == Money(Decimal(1300), Currency.PLN)
+
+
+def test_account_from_transactions_identical_without_external_id():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(200), Currency.USD)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+    t2 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+
+    acc = Account.from_transactions(info, [t1, t2])
+
+    assert acc.positions["NVDA"].quantity == Decimal(2)
+    assert acc.cash_balance == Money(Decimal(-400), Currency.USD)
+
+
+def test_account_from_transactions_identical_with_different_external_ids():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0)
+    a = Money(Decimal(200), Currency.USD)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+        external_id="123456",
+    )
+    t2 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+        external_id="123457",
+    )
+
+    acc = Account.from_transactions(info, [t1, t2])
+
+    assert acc.positions["NVDA"].quantity == Decimal(2)
+    assert acc.cash_balance == Money(Decimal(-400), Currency.USD)
+
+
 def test_account_is_frozen():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     acc = Account.from_transactions(info, [])
