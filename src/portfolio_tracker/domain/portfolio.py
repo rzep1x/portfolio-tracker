@@ -1,6 +1,7 @@
 """Portfolio of accounts and the totals computed across them."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Self
@@ -120,17 +121,24 @@ class Portfolio:
                     positions[position.ticker] += position
         return positions
 
+    @staticmethod
+    def _sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
+        """Sum amounts separately for each currency."""
+        result: dict[Currency, Money ]= {}
+        for amount in amounts:
+            if amount.currency not in result:
+                result[amount.currency] = amount
+            else:
+                result[amount.currency] += amount
+        return result
+
+
     @property
     def cash_balances(self) -> dict[Currency, Money]:
         """Cash summed across all accounts, separately for each currency."""
-        cash_balances = {}
-        for account in self.accounts.values():
-            if account.cash_balance.currency not in cash_balances:
-                cash_balances[account.cash_balance.currency] = account.cash_balance
-            else:
-                cash_balances[account.cash_balance.currency] += account.cash_balance
-
-        return cash_balances
+        return self._sum_by_currency(
+            account.cash_balance for account in self.accounts.values()
+        )
 
     def total_cash(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
@@ -179,3 +187,10 @@ class Portfolio:
                 converted = cash_balance.currency_conversion(base_currency, rate)
                 total += converted
         return total
+
+    @property
+    def dividends_by_currency(self) -> dict[Currency, Money]:
+        """Dividends summed across all accounts, separately for each currency."""
+        return self._sum_by_currency(
+            account.total_dividends for account in self.accounts.values()
+        )
