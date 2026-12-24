@@ -50,7 +50,7 @@ class Portfolio:
 
         Args:
             infos: One entry per account. An account without transactions gets
-                no positions and zero cash.
+                no positions, zero cash and zero fees.
             transactions: Transactions of all accounts. They do not have to be
                 sorted by date, but trades with identical `date` keep this order.
 

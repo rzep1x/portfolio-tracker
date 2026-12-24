@@ -7,8 +7,6 @@ from typing import Self
 from portfolio_tracker.domain.money import Money
 from portfolio_tracker.domain.transactions import Side, Trade
 
-# TODO: Implement fee and think how to handle it in Transaction/Position class
-
 
 @dataclass(frozen=True, kw_only=True)
 class Position:

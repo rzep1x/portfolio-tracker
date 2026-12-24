@@ -9,9 +9,6 @@ from enum import StrEnum
 from portfolio_tracker.domain.money import Money
 
 # TODO:
-#  - Handle fees on currency exchanges (fee as a field of Transaction,
-#    a new CashTransactionType member, or both)
-#  - Handle transfers between different accounts of one user
 #  - Rethink naming of methods and attributes to avoid misunderstandings
 
 
@@ -29,6 +26,7 @@ class CashTransactionType(StrEnum):
     DEPOSIT = "DEPOSIT"
     TRANSFER_IN = "TRANSFER_IN"
     TRANSFER_OUT = "TRANSFER_OUT"
+    FEE = "FEE"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -90,8 +88,8 @@ class Trade(Transaction):
         quantity: Number of shares traded, positive.
         side: Whether the instrument was bought or sold.
         instrument_amount: ``price * quantity``, in the instrument currency.
-        settlement_amount: Amount taken from or added to the account,
-            in the account currency.
+        settlement_amount: Amount paid or received for the instrument, in the
+            account currency. Excludes fees, which are separate FEE transactions.
 
     Raises:
         TypeError: If any field has the wrong type.
@@ -194,12 +192,17 @@ class CashTransaction(Transaction):
     def cash_effect(self) -> Money:
         """Amount signed by the transaction type.
 
-        Positive for DEPOSIT and TRANSFER_IN, negative for WITHDRAWAL and TRANSFER_OUT.
+        Positive for DEPOSIT and TRANSFER_IN, negative for WITHDRAWAL, TRANSFER_OUT
+        and FEE.
         """
         match self.type:
             case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
                 return self.amount
-            case CashTransactionType.WITHDRAWAL | CashTransactionType.TRANSFER_OUT:
+            case (
+                CashTransactionType.WITHDRAWAL
+                | CashTransactionType.TRANSFER_OUT
+                | CashTransactionType.FEE
+            ):
                 return -self.amount
             case _:
                 raise ValueError(

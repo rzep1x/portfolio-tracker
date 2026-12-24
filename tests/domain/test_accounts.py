@@ -103,19 +103,22 @@ def test_account_create():
     )
     positions = {"NVDA": p}
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal("12.50"), Currency.PLN)
 
-    acc = Account(info, positions, cash)
+    acc = Account(info, positions, cash, fees)
 
     assert acc.info == info
     assert acc.positions == {"NVDA": p}
     assert acc.cash_balance == cash
+    assert acc.fees == fees
 
 
 def test_account_create_no_positions():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
-    acc = Account(info, {}, cash)
+    acc = Account(info, {}, cash, fees)
 
     assert acc.positions == {}
 
@@ -123,17 +126,19 @@ def test_account_create_no_positions():
 def test_account_negative_cash_balance():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     cash = Money(Decimal(-200), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
-    acc = Account(info, {}, cash)
+    acc = Account(info, {}, cash, fees)
 
     assert acc.cash_balance == Money(Decimal(-200), Currency.PLN)
 
 
 def test_account_info_wrong_type():
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Account(1, {}, cash)
+        Account(1, {}, cash, fees)
 
 
 def test_account_positions_wrong_type():
@@ -145,9 +150,10 @@ def test_account_positions_wrong_type():
         realized_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Account(info, [p], cash)
+        Account(info, [p], cash, fees)
 
 
 def test_account_positions_key_wrong_type():
@@ -159,17 +165,19 @@ def test_account_positions_key_wrong_type():
         realized_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Account(info, {1: p}, cash)
+        Account(info, {1: p}, cash, fees)
 
 
 def test_account_positions_value_wrong_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Account(info, {"NVDA": Decimal(1)}, cash)
+        Account(info, {"NVDA": Decimal(1)}, cash, fees)
 
 
 def test_account_positions_key_does_not_match_ticker():
@@ -181,9 +189,10 @@ def test_account_positions_key_does_not_match_ticker():
         realized_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Account(info, {"AAPL": p}, cash)
+        Account(info, {"AAPL": p}, cash, fees)
 
 
 def test_account_positions_key_not_normalized():
@@ -195,24 +204,62 @@ def test_account_positions_key_not_normalized():
         realized_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(ValueError):
-        Account(info, {"nvda": p}, cash)
+        Account(info, {"nvda": p}, cash, fees)
 
 
 def test_account_cash_balance_wrong_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(TypeError):
-        Account(info, {}, Decimal(1000))
+        Account(info, {}, Decimal(1000), fees)
 
 
 def test_account_cash_balance_different_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     cash = Money(Decimal(1000), Currency.USD)
+    fees = Money(Decimal(0), Currency.PLN)
 
     with pytest.raises(ValueError):
+        Account(info, {}, cash, fees)
+
+
+def test_account_fees_missing():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+
+    with pytest.raises(TypeError, match="fees"):
         Account(info, {}, cash)
+
+
+def test_account_fees_wrong_type():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    fees = Decimal(5)
+
+    with pytest.raises(TypeError):
+        Account(info, {}, cash, fees)
+
+
+def test_account_fees_different_currency():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(5), Currency.USD)
+
+    with pytest.raises(ValueError):
+        Account(info, {}, cash, fees)
+
+
+def test_account_fees_negative():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    fees = Money(Decimal(-5), Currency.PLN)
+
+    with pytest.raises(ValueError):
+        Account(info, {}, cash, fees)
 
 
 # Account.from_transactions tests
@@ -736,6 +783,190 @@ def test_account_from_transactions_identical_with_different_external_ids():
 
     assert acc.positions["NVDA"].quantity == Decimal(2)
     assert acc.cash_balance == Money(Decimal(-400), Currency.USD)
+
+
+def test_account_from_transactions_fees_empty_list():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+
+    acc = Account.from_transactions(info, [])
+
+    assert acc.fees == Money(Decimal(0), Currency.USD)
+
+
+def test_account_from_transactions_fees_zero_without_fee_transactions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    deposit = Money(Decimal(1000), Currency.PLN)
+    transfer = Money(Decimal(500), Currency.PLN)
+    a = Money(Decimal("190.12"), Currency.USD)
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date, account_id=1, amount=deposit, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date, account_id=1, amount=transfer, type=CashTransactionType.TRANSFER_IN
+    )
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2, t])
+
+    assert acc.fees == Money(Decimal(0), Currency.PLN)
+
+
+def test_account_from_transactions_one_fee():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    deposit = Money(Decimal(1000), Currency.PLN)
+    fee = Money(Decimal("12.50"), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1, account_id=1, amount=deposit, type=CashTransactionType.DEPOSIT
+    )
+    ct2 = CashTransaction(
+        date=date2, account_id=1, amount=fee, type=CashTransactionType.FEE
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.fees == Money(Decimal("12.50"), Currency.PLN)
+    assert acc.cash_balance == Money(Decimal("987.50"), Currency.PLN)
+    assert acc.positions == {}
+
+
+def test_account_from_transactions_several_fees_are_summed():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    a1 = Money(Decimal("12.50"), Currency.PLN)
+    a2 = Money(Decimal("0.75"), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1, account_id=1, amount=a1, type=CashTransactionType.FEE
+    )
+    ct2 = CashTransaction(
+        date=date2, account_id=1, amount=a2, type=CashTransactionType.FEE
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.fees == Money(Decimal("13.25"), Currency.PLN)
+    assert acc.cash_balance == Money(Decimal("-13.25"), Currency.PLN)
+
+
+def test_account_from_transactions_withdrawal_not_counted_as_fee():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    withdrawal = Money(Decimal(300), Currency.PLN)
+    fee = Money(Decimal(5), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=withdrawal,
+        type=CashTransactionType.WITHDRAWAL,
+    )
+    ct2 = CashTransaction(
+        date=date2, account_id=1, amount=fee, type=CashTransactionType.FEE
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.fees == Money(Decimal(5), Currency.PLN)
+    assert acc.cash_balance == Money(Decimal(-305), Currency.PLN)
+
+
+def test_account_from_transactions_transfer_out_not_counted_as_fee():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    transfer = Money(Decimal(300), Currency.PLN)
+    fee = Money(Decimal(5), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=transfer,
+        type=CashTransactionType.TRANSFER_OUT,
+    )
+    ct2 = CashTransaction(
+        date=date2, account_id=1, amount=fee, type=CashTransactionType.FEE
+    )
+
+    acc = Account.from_transactions(info, [ct1, ct2])
+
+    assert acc.fees == Money(Decimal(5), Currency.PLN)
+    assert acc.cash_balance == Money(Decimal(-305), Currency.PLN)
+
+
+def test_account_from_transactions_fee_with_trade():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    a = Money(Decimal("190.12"), Currency.USD)
+    sa = Money(Decimal("760.48"), Currency.PLN)
+    fee = Money(Decimal(5), Currency.PLN)
+    t = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=sa,
+    )
+    ct = CashTransaction(
+        date=date2, account_id=1, amount=fee, type=CashTransactionType.FEE
+    )
+
+    acc = Account.from_transactions(info, [t, ct])
+
+    assert acc.fees == Money(Decimal(5), Currency.PLN)
+    assert acc.cash_balance == Money(Decimal("-765.48"), Currency.PLN)
+    assert acc.positions["NVDA"].quantity == Decimal(1)
+    assert acc.positions["NVDA"].cost_basis == Money(Decimal("190.12"), Currency.USD)
+    assert acc.positions["NVDA"].realized_pnl == Money(Decimal(0), Currency.USD)
+
+
+def test_account_from_transactions_fee_in_other_currency():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(5), Currency.USD)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.FEE
+    )
+
+    with pytest.raises(ValueError, match="differs from account currency"):
+        Account.from_transactions(info, [ct])
+
+
+def test_account_from_transactions_fee_duplicate_external_id():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(5), Currency.PLN)
+    ct1 = CashTransaction(
+        date=date1,
+        account_id=1,
+        amount=a,
+        type=CashTransactionType.FEE,
+        external_id="123456",
+    )
+    ct2 = CashTransaction(
+        date=date2,
+        account_id=1,
+        amount=a,
+        type=CashTransactionType.FEE,
+        external_id="123456",
+    )
+
+    with pytest.raises(ValueError, match=r"(?i)external.?id"):
+        Account.from_transactions(info, [ct1, ct2])
 
 
 def test_account_is_frozen():

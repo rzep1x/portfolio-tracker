@@ -9,6 +9,8 @@ from typing import Self
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
+    CashTransaction,
+    CashTransactionType,
     Trade,
     Transaction,
 )
@@ -66,31 +68,37 @@ class AccountInfo:
 
 @dataclass(frozen=True)
 class Account:
-    """State of one account: its positions and cash.
+    """State of one account: its positions, cash and fees.
 
     Attributes:
         info: Static data of the account.
         positions: Positions keyed by ticker, each in its instrument currency.
         cash_balance: Cash in the account currency. May be negative.
+        fees: Sum of FEE transactions in the account currency, zero or positive.
+            Already deducted from `cash_balance`.
 
     Raises:
-        TypeError: If `info`, `positions`, `cash_balance` or an entry of
+        TypeError: If `info`, `positions`, `cash_balance`, `fees` or an entry of
             `positions` has the wrong type.
-        ValueError: If `cash_balance` is not in the account currency, or a key
-            of `positions` differs from the ticker of its position.
+        ValueError: If `cash_balance` or `fees` is not in the account currency,
+            `fees` is negative, or a key of `positions` differs from the ticker
+            of its position.
     """
 
     info: AccountInfo
     positions: dict[str, Position]
     cash_balance: Money
+    fees: Money
 
     def __post_init__(self) -> None:
         # Info validation
         if not isinstance(self.info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
+
         # Positions proper instance validation
         if not isinstance(self.positions, dict):
             raise TypeError("Positions in account must be dict type")
+
         # Cash balance validation
         if not isinstance(self.cash_balance, Money):
             raise TypeError("Cash balance in account must be Money type")
@@ -111,13 +119,20 @@ class Account:
                     "Every key (ticker) must match value (position) ticker"
                 )
 
+        if not isinstance(self.fees, Money):
+            raise TypeError("Fee must be Money type")
+        if self.fees.currency != self.info.currency:
+            raise ValueError("Fee currency must be same currency as account")
+        if self.fees.amount < 0:
+            raise ValueError("Fee amount cannot be negative")
+
     @classmethod
     def from_transactions(
         cls, info: AccountInfo, transactions: list[Transaction]
     ) -> Self:
         """Build an account by replaying its transactions.
 
-        Cash starts at zero. Nothing stops it from becoming negative.
+        Cash and fees start at zero. Nothing stops cash from becoming negative.
 
         Args:
             info: Static data of the account.
@@ -125,7 +140,7 @@ class Account:
                 sorted by date, but trades with identical `date` keep this order.
 
         Returns:
-            The account with its positions (closed ones included) and cash.
+            The account with its positions (closed ones included), cash and fees.
 
         Raises:
             TypeError: If `info` or a transaction has the wrong type.
@@ -138,7 +153,9 @@ class Account:
 
         if not isinstance(info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
+
         cash_balance = Money(Decimal(0), info.currency)
+        fees = Money(Decimal(0), info.currency)
 
         found_external_ids = set()
         for transaction in transactions:
@@ -168,6 +185,8 @@ class Account:
             match transaction:
                 case Trade():
                     trades_by_ticker[transaction.ticker].append(transaction)
+                case CashTransaction(type=CashTransactionType.FEE):
+                    fees += transaction.amount
             cash_balance += transaction.cash_effect
 
         positions = {
@@ -175,4 +194,4 @@ class Account:
             for ticker, trades in trades_by_ticker.items()
         }
 
-        return cls(info, positions, cash_balance)
+        return cls(info, positions, cash_balance, fees)

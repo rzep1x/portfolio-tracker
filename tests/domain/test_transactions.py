@@ -776,6 +776,20 @@ def test_cash_transaction_cash_effect_transfer_out():
     assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
 
 
+def test_cash_transaction_type_fee_value():
+    assert CashTransactionType.FEE.value == "FEE"
+
+
+def test_cash_transaction_cash_effect_fee():
+    a = Money(Decimal("190.12"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    t = CashTransactionType.FEE
+    ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
+
+    assert ct.cash_effect == Money(Decimal("-190.12"), Currency.PLN)
+
+
 def test_trade_cash_effect_buy():
     a = Money(Decimal("380.24"), Currency.USD)
     date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
