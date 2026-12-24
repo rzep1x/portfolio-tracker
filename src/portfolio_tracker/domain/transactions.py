@@ -9,9 +9,6 @@ from enum import StrEnum
 from portfolio_tracker.domain.money import Money
 
 # TODO:
-#  - Handle fees on currency exchanges (fee as a field of Transaction,
-#    a new CashTransactionType member, or both)
-#  - Handle transfers between different accounts of one user
 #  - Rethink naming of methods and attributes to avoid misunderstandings
 
 
@@ -91,8 +88,8 @@ class Trade(Transaction):
         quantity: Number of shares traded, positive.
         side: Whether the instrument was bought or sold.
         instrument_amount: ``price * quantity``, in the instrument currency.
-        settlement_amount: Amount taken from or added to the account,
-            in the account currency.
+        settlement_amount: Amount paid or received for the instrument, in the
+            account currency. Excludes fees, which are separate FEE transactions.
 
     Raises:
         TypeError: If any field has the wrong type.
