@@ -260,9 +260,7 @@ class Account:
 
     @property
     def total_dividends(self) -> Money:
-        return sum(
-            self.dividends.values(), start=Money(Decimal(0), self.info.currency)
-        )
+        return sum(self.dividends.values(), start=Money(Decimal(0), self.info.currency))
 
     @property
     def total_withholding_tax(self) -> Money:

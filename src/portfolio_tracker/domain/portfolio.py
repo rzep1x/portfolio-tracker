@@ -124,14 +124,13 @@ class Portfolio:
     @staticmethod
     def _sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
         """Sum amounts separately for each currency."""
-        result: dict[Currency, Money ]= {}
+        result: dict[Currency, Money] = {}
         for amount in amounts:
             if amount.currency not in result:
                 result[amount.currency] = amount
             else:
                 result[amount.currency] += amount
         return result
-
 
     @property
     def cash_balances(self) -> dict[Currency, Money]:
