@@ -1288,3 +1288,81 @@ def test_account_is_frozen():
 
     with pytest.raises(FrozenInstanceError):
         acc.cash_balance = Money(Decimal(100), Currency.PLN)
+
+
+# Account dividend totals tests
+
+
+def test_account_total_dividends_empty():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    acc = Account.from_transactions(info, [])
+
+    assert acc.total_dividends == Money(Decimal(0), Currency.USD)
+
+
+def test_account_total_dividends_several_tickers():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {
+        "NVDA": Money(Decimal(20), Currency.PLN),
+        "AAPL": Money(Decimal("7.50"), Currency.PLN),
+    }
+    fees = Money(Decimal(0), Currency.PLN)
+
+    acc = Account(info, {}, cash, dividends, {}, fees)
+
+    assert acc.total_dividends == Money(Decimal("27.50"), Currency.PLN)
+
+
+def test_account_total_withholding_tax_empty():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    acc = Account.from_transactions(info, [])
+
+    assert acc.total_withholding_tax == Money(Decimal(0), Currency.USD)
+
+
+def test_account_total_withholding_tax_several_tickers():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    taxes = {
+        "NVDA": Money(Decimal(3), Currency.PLN),
+        "AAPL": Money(Decimal("1.13"), Currency.PLN),
+    }
+    fees = Money(Decimal(0), Currency.PLN)
+
+    acc = Account(info, {}, cash, {}, taxes, fees)
+
+    assert acc.total_withholding_tax == Money(Decimal("4.13"), Currency.PLN)
+
+
+def test_account_net_dividends_empty():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    acc = Account.from_transactions(info, [])
+
+    assert acc.net_dividends == Money(Decimal(0), Currency.USD)
+
+
+def test_account_net_dividends_is_dividends_minus_tax():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {
+        "NVDA": Money(Decimal(20), Currency.PLN),
+        "AAPL": Money(Decimal("7.50"), Currency.PLN),
+    }
+    taxes = {"NVDA": Money(Decimal(3), Currency.PLN)}
+    fees = Money(Decimal(5), Currency.PLN)
+
+    acc = Account(info, {}, cash, dividends, taxes, fees)
+
+    assert acc.net_dividends == Money(Decimal("24.50"), Currency.PLN)
+
+
+def test_account_net_dividends_negative_with_tax_only():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    taxes = {"NVDA": Money(Decimal(3), Currency.PLN)}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    acc = Account(info, {}, cash, {}, taxes, fees)
+
+    assert acc.net_dividends == Money(Decimal(-3), Currency.PLN)
