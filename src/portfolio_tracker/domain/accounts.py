@@ -70,21 +70,26 @@ class AccountInfo:
 
 @dataclass(frozen=True)
 class Account:
-    """State of one account: its positions, cash and fees.
+    """State of one account: its positions, cash, dividends and fees.
 
     Attributes:
         info: Static data of the account.
         positions: Positions keyed by ticker, each in its instrument currency.
         cash_balance: Cash in the account currency. May be negative.
+        dividends: Gross dividend payouts summed by ticker, in the account currency,
+            zero or positive. Already added to `cash_balance`.
+        withholding_taxes: Tax withheld from dividends summed by ticker, in the
+            account currency, zero or positive. Already deducted from `cash_balance`.
         fees: Sum of FEE transactions in the account currency, zero or positive.
             Already deducted from `cash_balance`.
 
     Raises:
-        TypeError: If `info`, `positions`, `cash_balance`, `fees` or an entry of
-            `positions` has the wrong type.
-        ValueError: If `cash_balance` or `fees` is not in the account currency,
-            `fees` is negative, or a key of `positions` differs from the ticker
-            of its position.
+        TypeError: If any attribute, or a key or value of `positions`, `dividends`
+            or `withholding_taxes`, has the wrong type.
+        ValueError: If `cash_balance`, `fees` or a value of `dividends` or
+            `withholding_taxes` is not in the account currency, `fees` or one of
+            those values is negative, or a key of `positions` differs from the
+            ticker of its position.
     """
 
     info: AccountInfo
@@ -173,7 +178,8 @@ class Account:
     ) -> Self:
         """Build an account by replaying its transactions.
 
-        Cash and fees start at zero. Nothing stops cash from becoming negative.
+        Cash and fees start at zero, dividends and withholding taxes start empty.
+        Nothing stops cash from becoming negative.
 
         Args:
             info: Static data of the account.
@@ -181,7 +187,9 @@ class Account:
                 sorted by date, but trades with identical `date` keep this order.
 
         Returns:
-            The account with its positions (closed ones included), cash and fees.
+            The account with its positions (closed ones included), cash, dividends,
+            withholding taxes and fees. A ticker is a key of `dividends` or
+            `withholding_taxes` only if it has a transaction of that kind.
 
         Raises:
             TypeError: If `info` or a transaction has the wrong type.
