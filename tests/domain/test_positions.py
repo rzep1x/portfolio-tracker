@@ -1,6 +1,7 @@
 from dataclasses import FrozenInstanceError
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -102,7 +103,7 @@ def test_position_average_cost():
 
 def test_position_from_trades_one_trade():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = Trade(
         date=date,
@@ -124,8 +125,8 @@ def test_position_from_trades_one_trade():
 def test_position_from_trades_two_trades():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(200), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -161,7 +162,7 @@ def test_position_from_trades_empty_list():
 
 def test_position_from_trades_different_tickers():
     a = Money(Decimal(100), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date,
@@ -189,7 +190,7 @@ def test_position_from_trades_different_tickers():
 def test_position_from_trades_different_currencies():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(100), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date,
@@ -262,7 +263,7 @@ def test_position_realized_pnl_different_currency():
 
 def test_position_from_trades_only_buys_realized_pnl_is_zero():
     a = Money(Decimal(100), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = Trade(
         date=date,
@@ -283,9 +284,9 @@ def test_position_from_trades_sell_with_profit():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(400), Currency.USD)
     a3 = Money(Decimal(300), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
-    date3 = datetime(2025, 11, 27, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -326,8 +327,8 @@ def test_position_from_trades_sell_with_profit():
 def test_position_from_trades_sell_with_loss():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(50), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -360,8 +361,8 @@ def test_position_from_trades_sell_with_profit_uses_instrument_amount():
     sa1 = Money(Decimal(1200), Currency.PLN)
     a2 = Money(Decimal(400), Currency.USD)
     sa2 = Money(Decimal(1600), Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -394,8 +395,8 @@ def test_position_from_trades_sell_with_loss_uses_instrument_amount():
     sa1 = Money(Decimal(1200), Currency.PLN)
     a2 = Money(Decimal(100), Currency.USD)
     sa2 = Money(Decimal(400), Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -426,8 +427,8 @@ def test_position_from_trades_sell_with_loss_uses_instrument_amount():
 def test_position_from_trades_sell_more_than_held():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -455,8 +456,8 @@ def test_position_from_trades_sell_more_than_held():
 def test_position_from_trades_sell_before_buy():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(200), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -484,8 +485,8 @@ def test_position_from_trades_sell_before_buy():
 def test_position_from_trades_unsorted_trades():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -512,10 +513,43 @@ def test_position_from_trades_unsorted_trades():
     assert p.cost_basis == Money(Decimal(100), Currency.USD)
 
 
+def test_position_from_trades_repeated_hour_on_time_change():
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(120), Currency.USD)
+    warsaw = ZoneInfo("Europe/Warsaw")
+    # 02:00-03:00 happens twice that night, fold=1 is the second time
+    date1 = datetime(2026, 10, 25, 2, 50, tzinfo=warsaw)
+    date2 = datetime(2026, 10, 25, 2, 10, tzinfo=warsaw, fold=1)
+    acc_id = 1
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
+
+    p = Position.from_trades([t2, t1])
+
+    assert p.quantity == Decimal(0)
+    assert p.realized_pnl == Money(Decimal(20), Currency.USD)
+
+
 def test_position_from_trades_same_date_buy_then_sell():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(120), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date,
@@ -546,7 +580,7 @@ def test_position_from_trades_same_date_buy_then_sell():
 def test_position_from_trades_same_date_sell_then_buy():
     a1 = Money(Decimal(120), Currency.USD)
     a2 = Money(Decimal(100), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date,
@@ -606,8 +640,8 @@ def test_position_closed_keeps_realized_pnl():
 def test_position_from_trades_sell_all():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -640,9 +674,9 @@ def test_position_from_trades_sell_all_in_parts():
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(50), Currency.USD)
     a3 = Money(Decimal(100), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
-    date3 = datetime(2025, 11, 27, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,
@@ -683,9 +717,9 @@ def test_position_from_trades_buy_after_closing():
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
     a3 = Money(Decimal(150), Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
-    date3 = datetime(2025, 11, 27, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
     acc_id = 1
     t1 = Trade(
         date=date1,

@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -12,7 +12,6 @@ from portfolio_tracker.domain.money import Money
 #  - Handle fees on currency exchanges (fee as a field of Transaction,
 #    a new CashTransactionType member, or both)
 #  - Handle transfers between different accounts of one user
-#  - Validate datetimes so all dates are in the same time zone
 #  - Rethink naming of methods and attributes to avoid misunderstandings
 
 
@@ -37,7 +36,7 @@ class Transaction(ABC):
     """Base class for every operation that changes an account.
 
     Attributes:
-        date: When the transaction happened.
+        date: When the transaction happened. Must be timezone-aware, stored in UTC.
         account_id: Positive id of the account it belongs to.
         external_id: Id given by the broker, stored stripped. Unique within one
             account. None for transactions entered by hand.
@@ -45,7 +44,8 @@ class Transaction(ABC):
     Raises:
         TypeError: If `date` is not datetime, `account_id` is not int
             (bool is rejected too) or `external_id` is not str or None.
-        ValueError: If `account_id` is not positive or `external_id` is blank.
+        ValueError: If `date` has no time zone, `account_id` is not positive or
+            `external_id` is blank.
     """
 
     date: datetime
@@ -55,6 +55,10 @@ class Transaction(ABC):
     def __post_init__(self) -> None:
         if not isinstance(self.date, datetime):
             raise TypeError("Date must be datetime type")
+        # Naive and aware datetimes cannot be compared, so sorting trades would fail
+        if self.date.utcoffset() is None:
+            raise ValueError("Date of the transaction must have a time zone")
+        object.__setattr__(self, "date", self.date.astimezone(UTC))
 
         if not isinstance(self.account_id, int):
             raise TypeError("Account id of the transaction must be int type")
