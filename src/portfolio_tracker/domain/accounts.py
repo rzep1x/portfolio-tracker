@@ -10,7 +10,7 @@ from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
     Trade,
-    Transaction,
+    Transaction, CashTransaction, CashTransactionType,
 )
 
 
@@ -72,6 +72,7 @@ class Account:
         info: Static data of the account.
         positions: Positions keyed by ticker, each in its instrument currency.
         cash_balance: Cash in the account currency. May be negative.
+        fees: Fees amount in the account currency. Positive
 
     Raises:
         TypeError: If `info`, `positions`, `cash_balance` or an entry of
@@ -83,6 +84,7 @@ class Account:
     info: AccountInfo
     positions: dict[str, Position]
     cash_balance: Money
+    fees: Money
 
     def __post_init__(self) -> None:
         # Info validation
@@ -118,6 +120,7 @@ class Account:
         """Build an account by replaying its transactions.
 
         Cash starts at zero. Nothing stops it from becoming negative.
+        Fees starts at zero.
 
         Args:
             info: Static data of the account.
@@ -138,7 +141,9 @@ class Account:
 
         if not isinstance(info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
+
         cash_balance = Money(Decimal(0), info.currency)
+        fees = Money(Decimal(0), info.currency)
 
         found_external_ids = set()
         for transaction in transactions:
@@ -168,6 +173,8 @@ class Account:
             match transaction:
                 case Trade():
                     trades_by_ticker[transaction.ticker].append(transaction)
+                case CashTransaction(type=CashTransactionType.FEE):
+                    fees += transaction.amount
             cash_balance += transaction.cash_effect
 
         positions = {
@@ -175,4 +182,4 @@ class Account:
             for ticker, trades in trades_by_ticker.items()
         }
 
-        return cls(info, positions, cash_balance)
+        return cls(info, positions, cash_balance, fees)
