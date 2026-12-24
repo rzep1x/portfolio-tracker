@@ -36,7 +36,7 @@ class Transaction(ABC):
     """Base class for every operation that changes an account.
 
     Attributes:
-        date: When the transaction happened. Must be timezone-aware.
+        date: When the transaction happened. Must be timezone-aware, stored in UTC.
         account_id: Positive id of the account it belongs to.
         external_id: Id given by the broker, stored stripped. Unique within one
             account. None for transactions entered by hand.
