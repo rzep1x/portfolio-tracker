@@ -1,5 +1,5 @@
 from dataclasses import FrozenInstanceError
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -92,8 +92,8 @@ def test_portfolio_from_transactions_account_without_transactions():
 
 def test_portfolio_from_transactions_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     deposit = Money(Decimal(1000), Currency.USD)
     a = Money(Decimal(200), Currency.USD)
     ct = CashTransaction(
@@ -117,8 +117,8 @@ def test_portfolio_from_transactions_one_account():
 
 def test_portfolio_from_transactions_matches_account_from_transactions():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
     t1 = Trade(
@@ -148,7 +148,7 @@ def test_portfolio_from_transactions_matches_account_from_transactions():
 def test_portfolio_from_transactions_two_accounts():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.USD)
     ct = CashTransaction(
@@ -176,8 +176,8 @@ def test_portfolio_from_transactions_two_accounts():
 def test_portfolio_from_transactions_interleaved_transactions():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t1 = Trade(
         date=date1,
@@ -262,7 +262,7 @@ def test_portfolio_from_transactions_transaction_is_none():
 
 def test_portfolio_from_transactions_one_transaction_wrong_type_among_valid():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -274,7 +274,7 @@ def test_portfolio_from_transactions_one_transaction_wrong_type_among_valid():
 
 def test_portfolio_from_transactions_transaction_for_unknown_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=2, amount=a, type=CashTransactionType.DEPOSIT
@@ -286,7 +286,7 @@ def test_portfolio_from_transactions_transaction_for_unknown_account():
 
 def test_portfolio_from_transactions_transaction_in_wrong_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -299,7 +299,7 @@ def test_portfolio_from_transactions_transaction_in_wrong_currency():
 def test_portfolio_from_transactions_same_external_id_on_two_accounts():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -325,8 +325,8 @@ def test_portfolio_from_transactions_same_external_id_on_two_accounts():
 
 def test_portfolio_from_transactions_duplicate_external_id_in_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -367,7 +367,7 @@ def test_portfolio_positions_account_without_positions():
 
 def test_portfolio_positions_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(200), Currency.USD)
     t = Trade(
         date=date,
@@ -387,7 +387,7 @@ def test_portfolio_positions_one_account():
 def test_portfolio_positions_two_accounts_different_tickers():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
     t1 = Trade(
@@ -419,8 +419,8 @@ def test_portfolio_positions_two_accounts_different_tickers():
 def test_portfolio_positions_two_accounts_same_ticker():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(400), Currency.USD)
     a3 = Money(Decimal(150), Currency.USD)
@@ -464,7 +464,7 @@ def test_portfolio_positions_two_accounts_same_ticker():
 def test_portfolio_positions_same_ticker_different_currencies():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(100), Currency.USD)
     a2 = Money(Decimal(400), Currency.PLN)
     t1 = Trade(
@@ -494,7 +494,7 @@ def test_portfolio_positions_same_ticker_different_currencies():
 def test_portfolio_positions_does_not_change_account_positions():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t1 = Trade(
         date=date,
@@ -542,7 +542,7 @@ def test_portfolio_cash_balances_account_without_transactions():
 
 def test_portfolio_cash_balances_one_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -556,7 +556,7 @@ def test_portfolio_cash_balances_one_account():
 def test_portfolio_cash_balances_two_accounts_same_currency():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(500), Currency.PLN)
     ct1 = CashTransaction(
@@ -574,7 +574,7 @@ def test_portfolio_cash_balances_two_accounts_same_currency():
 def test_portfolio_cash_balances_two_accounts_different_currencies():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.USD)
     ct1 = CashTransaction(
@@ -592,7 +592,7 @@ def test_portfolio_cash_balances_two_accounts_different_currencies():
 def test_portfolio_cash_balances_negative_balance():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
     ct = CashTransaction(
@@ -625,7 +625,7 @@ def test_portfolio_total_cash_empty():
 def test_portfolio_total_cash_only_base_currency_empty_rates():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(500), Currency.PLN)
     ct1 = CashTransaction(
@@ -642,7 +642,7 @@ def test_portfolio_total_cash_only_base_currency_empty_rates():
 
 def test_portfolio_total_cash_one_foreign_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -658,7 +658,7 @@ def test_portfolio_total_cash_mixed_currencies():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
     info3 = AccountInfo(3, "EU", Broker.XTB, Currency.EUR)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(100), Currency.PLN)
     a2 = Money(Decimal(10), Currency.USD)
     a3 = Money(Decimal(20), Currency.EUR)
@@ -681,7 +681,7 @@ def test_portfolio_total_cash_mixed_currencies():
 
 def test_portfolio_total_cash_result_in_base_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(40), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -697,7 +697,7 @@ def test_portfolio_total_cash_result_in_base_currency():
 def test_portfolio_total_cash_several_accounts_same_foreign_currency():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(10), Currency.USD)
     a2 = Money(Decimal(5), Currency.USD)
     ct1 = CashTransaction(
@@ -716,7 +716,7 @@ def test_portfolio_total_cash_several_accounts_same_foreign_currency():
 def test_portfolio_total_cash_negative_balance():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(100), Currency.USD)
     ct = CashTransaction(
@@ -740,7 +740,7 @@ def test_portfolio_total_cash_negative_balance():
 
 def test_portfolio_total_cash_negative_total():
     info = AccountInfo(1, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t = Trade(
         date=date,
@@ -760,7 +760,7 @@ def test_portfolio_total_cash_negative_total():
 
 def test_portfolio_total_cash_rate_for_base_currency_ignored():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -774,7 +774,7 @@ def test_portfolio_total_cash_rate_for_base_currency_ignored():
 
 def test_portfolio_total_cash_rate_for_unused_currency_ignored():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -807,7 +807,7 @@ def test_portfolio_total_cash_rates_wrong_type():
 def test_portfolio_total_cash_empty_foreign_account_needs_no_rate():
     info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -820,7 +820,7 @@ def test_portfolio_total_cash_empty_foreign_account_needs_no_rate():
 
 def test_portfolio_total_cash_foreign_balance_back_to_zero_needs_no_rate():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -842,7 +842,7 @@ def test_portfolio_total_cash_foreign_balance_back_to_zero_needs_no_rate():
 
 def test_portfolio_total_cash_missing_rate():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -856,7 +856,7 @@ def test_portfolio_total_cash_missing_rate():
 
 def test_portfolio_total_cash_missing_rate_negative_balance():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t = Trade(
         date=date,
@@ -876,7 +876,7 @@ def test_portfolio_total_cash_missing_rate_negative_balance():
 
 def test_portfolio_total_cash_rate_wrong_type():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -890,7 +890,7 @@ def test_portfolio_total_cash_rate_wrong_type():
 
 def test_portfolio_total_cash_rate_zero():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -904,7 +904,7 @@ def test_portfolio_total_cash_rate_zero():
 
 def test_portfolio_total_cash_rate_negative():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -918,7 +918,7 @@ def test_portfolio_total_cash_rate_negative():
 
 def test_portfolio_total_cash_rate_infinite():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(10), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT

@@ -1,5 +1,5 @@
 from dataclasses import FrozenInstanceError, dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -230,7 +230,7 @@ def test_account_from_transactions_empty_list():
 
 def test_account_from_transactions_deposit():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -244,8 +244,8 @@ def test_account_from_transactions_deposit():
 
 def test_account_from_transactions_deposit_and_withdraw():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -262,8 +262,8 @@ def test_account_from_transactions_deposit_and_withdraw():
 
 def test_account_from_transactions_transfer_in_and_transfer_out():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -280,8 +280,8 @@ def test_account_from_transactions_transfer_in_and_transfer_out():
 
 def test_account_from_transactions_buy_reduces_cash_by_settlement_amount():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     deposit = Money(Decimal(1000), Currency.PLN)
     a = Money(Decimal("190.12"), Currency.USD)
     sa = Money(Decimal("760.48"), Currency.PLN)
@@ -305,7 +305,7 @@ def test_account_from_transactions_buy_reduces_cash_by_settlement_amount():
 
 def test_account_from_transactions_buy_creates_position():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal("190.12"), Currency.USD)
     sa = Money(Decimal("760.48"), Currency.PLN)
     t = Trade(
@@ -328,8 +328,8 @@ def test_account_from_transactions_buy_creates_position():
 
 def test_account_from_transactions_sell_increases_cash():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
     sa1 = Money(Decimal(800), Currency.PLN)
@@ -361,7 +361,7 @@ def test_account_from_transactions_sell_increases_cash():
 
 def test_account_from_transactions_two_tickers():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
     t1 = Trade(
@@ -393,8 +393,8 @@ def test_account_from_transactions_two_tickers():
 
 def test_account_from_transactions_same_ticker_different_case():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t1 = Trade(
         date=date1,
@@ -423,8 +423,8 @@ def test_account_from_transactions_same_ticker_different_case():
 
 def test_account_from_transactions_unsorted():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(150), Currency.USD)
     t1 = Trade(
@@ -454,8 +454,8 @@ def test_account_from_transactions_unsorted():
 
 def test_account_from_transactions_closed_position_is_kept():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(200), Currency.USD)
     a2 = Money(Decimal(300), Currency.USD)
     t1 = Trade(
@@ -486,7 +486,7 @@ def test_account_from_transactions_closed_position_is_kept():
 
 def test_account_from_transactions_trade_from_other_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(100), Currency.USD)
     t = Trade(
         date=date,
@@ -504,7 +504,7 @@ def test_account_from_transactions_trade_from_other_account():
 
 def test_account_from_transactions_cash_transaction_from_other_account():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     ct = CashTransaction(
         date=date, account_id=2, amount=a, type=CashTransactionType.DEPOSIT
@@ -516,7 +516,7 @@ def test_account_from_transactions_cash_transaction_from_other_account():
 
 def test_account_from_transactions_trade_settlement_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal("190.12"), Currency.USD)
     t = Trade(
         date=date,
@@ -534,7 +534,7 @@ def test_account_from_transactions_trade_settlement_in_other_currency():
 
 def test_account_from_transactions_cash_transaction_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.USD)
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
@@ -554,7 +554,7 @@ def test_account_from_transactions_unsupported_transaction_type():
 
 def test_account_from_transactions_custom_transaction_uses_cash_effect():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.PLN)
     t = DummyTransaction(date=date, account_id=1, amount=a)
 
@@ -566,7 +566,7 @@ def test_account_from_transactions_custom_transaction_uses_cash_effect():
 
 def test_account_from_transactions_custom_transaction_in_other_currency():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(1000), Currency.USD)
     t = DummyTransaction(date=date, account_id=1, amount=a)
 
@@ -576,8 +576,8 @@ def test_account_from_transactions_custom_transaction_in_other_currency():
 
 def test_account_from_transactions_duplicate_external_id():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -601,8 +601,8 @@ def test_account_from_transactions_duplicate_external_id():
 
 def test_account_from_transactions_duplicate_external_id_after_strip():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -626,8 +626,8 @@ def test_account_from_transactions_duplicate_external_id_after_strip():
 
 def test_account_from_transactions_duplicate_external_id_trade_and_cash():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     deposit = Money(Decimal(1000), Currency.USD)
     a = Money(Decimal(200), Currency.USD)
     ct = CashTransaction(
@@ -654,8 +654,8 @@ def test_account_from_transactions_duplicate_external_id_trade_and_cash():
 
 def test_account_from_transactions_external_id_different_case():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
-    date1 = datetime(2025, 11, 25, 12, 0)
-    date2 = datetime(2025, 11, 26, 12, 0)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
     a1 = Money(Decimal(1000), Currency.PLN)
     a2 = Money(Decimal(300), Currency.PLN)
     ct1 = CashTransaction(
@@ -680,7 +680,7 @@ def test_account_from_transactions_external_id_different_case():
 
 def test_account_from_transactions_identical_without_external_id():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(200), Currency.USD)
     t1 = Trade(
         date=date,
@@ -709,7 +709,7 @@ def test_account_from_transactions_identical_without_external_id():
 
 def test_account_from_transactions_identical_with_different_external_ids():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     a = Money(Decimal(200), Currency.USD)
     t1 = Trade(
         date=date,

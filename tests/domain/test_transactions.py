@@ -1,5 +1,5 @@
 from dataclasses import FrozenInstanceError
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -23,7 +23,7 @@ class DummyTransaction(Transaction):
 
 
 def test_transaction_create():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = DummyTransaction(date=date, account_id=acc_id)
 
@@ -37,8 +37,15 @@ def test_transaction_create_invalid_date():
         DummyTransaction(date="2025-13-24", account_id=acc_id)
 
 
-def test_transaction_account_id_wrong_type():
+def test_transaction_create_date_without_time_zone():
     date = datetime(2025, 11, 25, 12, 0)
+
+    with pytest.raises(ValueError, match="time zone"):
+        DummyTransaction(date=date, account_id=1)
+
+
+def test_transaction_account_id_wrong_type():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
 
     with pytest.raises(TypeError):
         DummyTransaction(date=date, account_id="1")
@@ -51,7 +58,7 @@ def test_transaction_account_id_wrong_type():
 
 
 def test_transaction_account_id_is_true():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = True
 
     with pytest.raises(TypeError):
@@ -59,7 +66,7 @@ def test_transaction_account_id_is_true():
 
 
 def test_transaction_account_id_is_false():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = False
 
     with pytest.raises(TypeError):
@@ -67,7 +74,7 @@ def test_transaction_account_id_is_false():
 
 
 def test_transaction_account_id_is_zero():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 0
 
     with pytest.raises(ValueError):
@@ -75,7 +82,7 @@ def test_transaction_account_id_is_zero():
 
 
 def test_transaction_account_id_is_negative():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = -1
 
     with pytest.raises(ValueError):
@@ -83,7 +90,7 @@ def test_transaction_account_id_is_negative():
 
 
 def test_transaction_is_frozen():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = DummyTransaction(date=date, account_id=acc_id)
 
@@ -92,7 +99,7 @@ def test_transaction_is_frozen():
 
 
 def test_transaction_is_abstract():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
 
     with pytest.raises(TypeError):
@@ -103,7 +110,7 @@ def test_transaction_subclass_without_cash_effect_is_abstract():
     class NoCashEffectTransaction(Transaction):
         pass
 
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
 
     with pytest.raises(TypeError):
@@ -111,42 +118,42 @@ def test_transaction_subclass_without_cash_effect_is_abstract():
 
 
 def test_transaction_external_id_default_none():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     t = DummyTransaction(date=date, account_id=1)
 
     assert t.external_id is None
 
 
 def test_transaction_external_id_whitespace_is_stripped():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     t = DummyTransaction(date=date, account_id=1, external_id=" \t123456\n")
 
     assert t.external_id == "123456"
 
 
 def test_transaction_external_id_case_is_preserved():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     t = DummyTransaction(date=date, account_id=1, external_id="aBc123")
 
     assert t.external_id == "aBc123"
 
 
 def test_transaction_external_id_wrong_type():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
 
     with pytest.raises(TypeError, match=r"(?i)external.?id"):
         DummyTransaction(date=date, account_id=1, external_id=123456)
 
 
 def test_transaction_external_id_empty():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
 
     with pytest.raises(ValueError, match=r"(?i)external.?id"):
         DummyTransaction(date=date, account_id=1, external_id="")
 
 
 def test_transaction_external_id_whitespace():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
 
     with pytest.raises(ValueError, match=r"(?i)external.?id"):
         DummyTransaction(date=date, account_id=1, external_id="   ")
@@ -157,7 +164,7 @@ def test_transaction_external_id_whitespace():
 
 def test_trade_create():
     a = Money(Decimal("380.24"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(2)
@@ -185,7 +192,7 @@ def test_trade_create():
 
 def test_trade_settlement_amount_same_currency_as_amount():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(1)
@@ -205,7 +212,7 @@ def test_trade_settlement_amount_same_currency_as_amount():
 
 
 def test_trade_instrument_amount_wrong_type():
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -248,7 +255,7 @@ def test_trade_instrument_amount_wrong_type():
 
 def test_trade_instrument_amount_is_negative():
     a = Money(Decimal("-190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -269,7 +276,7 @@ def test_trade_instrument_amount_is_negative():
 
 def test_trade_instrument_amount_is_zero():
     a = Money(Decimal(0), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -290,7 +297,7 @@ def test_trade_instrument_amount_is_zero():
 
 def test_trade_settlement_amount_wrong_type():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -332,7 +339,7 @@ def test_trade_settlement_amount_wrong_type():
 
 def test_trade_settlement_amount_is_negative():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -353,7 +360,7 @@ def test_trade_settlement_amount_is_negative():
 
 def test_trade_settlement_amount_is_zero():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -374,7 +381,7 @@ def test_trade_settlement_amount_is_zero():
 
 def test_trade_settlement_amount_is_frozen():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -396,7 +403,7 @@ def test_trade_settlement_amount_is_frozen():
 
 def test_trade_create_invalid_account_id():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     ticker = "NVDA"
     q = Decimal("0.4762")
     s = Side.BUY
@@ -427,7 +434,7 @@ def test_trade_create_invalid_account_id():
 
 def test_trade_create_empty_ticker():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = ""
     q = Decimal("0.4762")
@@ -447,7 +454,7 @@ def test_trade_create_empty_ticker():
 
 def test_trade_create_wrong_side_type():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -467,7 +474,7 @@ def test_trade_create_wrong_side_type():
 
 def test_trade_quantity_wrong_type():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = 0.4762
@@ -487,7 +494,7 @@ def test_trade_quantity_wrong_type():
 
 def test_trade_create_negative_quantity():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("-0.4762")
@@ -508,7 +515,7 @@ def test_trade_create_negative_quantity():
 
 def test_trade_create_quantity_zero():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(0)
@@ -529,7 +536,7 @@ def test_trade_create_quantity_zero():
 
 def test_trade_create_quantity_nan():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("NaN")
@@ -550,7 +557,7 @@ def test_trade_create_quantity_nan():
 
 def test_trade_create_quantity_infinity():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("Infinity")
@@ -571,7 +578,7 @@ def test_trade_create_quantity_infinity():
 
 def test_trade_ticker_is_upper():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "nvda"
     q = Decimal("0.4762")
@@ -592,7 +599,7 @@ def test_trade_ticker_is_upper():
 
 def test_trade_is_frozen():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal("0.4762")
@@ -614,7 +621,7 @@ def test_trade_is_frozen():
 
 def test_trade_external_id():
     a = Money(Decimal("190.12"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     sa = Money(Decimal("760.48"), Currency.PLN)
     t = Trade(
         date=date,
@@ -635,7 +642,7 @@ def test_trade_external_id():
 
 def test_cash_transaction_create():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
 
@@ -644,12 +651,12 @@ def test_cash_transaction_create():
     assert ct.amount == a
     assert ct.account_id == 1
     assert ct.type == CashTransactionType.DEPOSIT
-    assert ct.date == datetime(2025, 11, 25, 12, 0)
+    assert ct.date == datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
 
 
 def test_cash_transaction_create_invalid_account_id():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     t = CashTransactionType.DEPOSIT
 
     with pytest.raises(TypeError):
@@ -661,7 +668,7 @@ def test_cash_transaction_create_invalid_account_id():
 
 def test_cash_transaction_invalid_type():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = "DEPOSIT"
     with pytest.raises(TypeError):
@@ -670,7 +677,7 @@ def test_cash_transaction_invalid_type():
 
 def test_cash_transaction_create_invalid_money_type():
     a = 190.12
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
 
@@ -680,7 +687,7 @@ def test_cash_transaction_create_invalid_money_type():
 
 def test_cash_transaction_amount_is_negative():
     a = Money(Decimal("-190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
 
@@ -690,7 +697,7 @@ def test_cash_transaction_amount_is_negative():
 
 def test_cash_transaction_amount_is_zero():
     a = Money(Decimal(0), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
 
@@ -700,7 +707,7 @@ def test_cash_transaction_amount_is_zero():
 
 def test_cash_transaction_is_frozen():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
@@ -711,7 +718,7 @@ def test_cash_transaction_is_frozen():
 
 def test_cash_transaction_external_id():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     t = CashTransactionType.DEPOSIT
     ct = CashTransaction(
         date=date, account_id=1, amount=a, type=t, external_id=" 123456 "
@@ -722,7 +729,7 @@ def test_cash_transaction_external_id():
 
 def test_cash_transaction_cash_effect_deposit():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
@@ -732,7 +739,7 @@ def test_cash_transaction_cash_effect_deposit():
 
 def test_cash_transaction_cash_effect_transfer_in():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.TRANSFER_IN
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
@@ -742,7 +749,7 @@ def test_cash_transaction_cash_effect_transfer_in():
 
 def test_cash_transaction_cash_effect_withdrawal():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.WITHDRAWAL
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
@@ -752,7 +759,7 @@ def test_cash_transaction_cash_effect_withdrawal():
 
 def test_cash_transaction_cash_effect_transfer_out():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.TRANSFER_OUT
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
@@ -762,7 +769,7 @@ def test_cash_transaction_cash_effect_transfer_out():
 
 def test_trade_cash_effect_buy():
     a = Money(Decimal("380.24"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(2)
@@ -783,7 +790,7 @@ def test_trade_cash_effect_buy():
 
 def test_trade_cash_effect_sell():
     a = Money(Decimal("380.24"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(2)
@@ -804,7 +811,7 @@ def test_trade_cash_effect_sell():
 
 def test_trade_cash_effect_unsupported_side():
     a = Money(Decimal("380.24"), Currency.USD)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     ticker = "NVDA"
     q = Decimal(2)
@@ -828,7 +835,7 @@ def test_trade_cash_effect_unsupported_side():
 
 def test_cash_transaction_cash_effect_unsupported_type():
     a = Money(Decimal("190.12"), Currency.PLN)
-    date = datetime(2025, 11, 25, 12, 0)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
     t = CashTransactionType.DEPOSIT
     ct = CashTransaction(date=date, account_id=acc_id, amount=a, type=t)
