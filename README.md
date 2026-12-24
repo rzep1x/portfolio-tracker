@@ -119,8 +119,8 @@ The order below is the general direction and may change.
 
 - [x] Domain model: money, transactions, positions, accounts, portfolio
 - [x] CI: linting, formatting, strict type checking, tests
-- [ ] Domain refinements: profit in account currency, fees, dividends,
-      transaction IDs, time-zone-aware dates
+- [ ] Domain refinements: profit in account currency, dividends,
+      time-zone-aware dates
 - [ ] Broker import: XTB parser and a synthetic sample file
 - [ ] Market data: prices and NBP exchange rates; portfolio value,
       allocation and unrealized gain
