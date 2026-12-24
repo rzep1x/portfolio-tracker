@@ -1,5 +1,5 @@
 from dataclasses import FrozenInstanceError
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -42,6 +42,15 @@ def test_transaction_create_date_without_time_zone():
 
     with pytest.raises(ValueError, match="time zone"):
         DummyTransaction(date=date, account_id=1)
+
+
+def test_transaction_create_date_is_converted_to_utc():
+    date = datetime(2025, 11, 25, 13, 0, tzinfo=timezone(timedelta(hours=1)))
+    t = DummyTransaction(date=date, account_id=1)
+
+    assert t.date.tzinfo is UTC
+    assert t.date.hour == 12
+    assert t.date == date
 
 
 def test_transaction_account_id_wrong_type():

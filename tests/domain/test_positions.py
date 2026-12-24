@@ -1,6 +1,7 @@
 from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -510,6 +511,39 @@ def test_position_from_trades_unsorted_trades():
 
     assert p.quantity == Decimal(1)
     assert p.cost_basis == Money(Decimal(100), Currency.USD)
+
+
+def test_position_from_trades_repeated_hour_on_time_change():
+    a1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(120), Currency.USD)
+    warsaw = ZoneInfo("Europe/Warsaw")
+    # 02:00-03:00 happens twice that night, fold=1 is the second time
+    date1 = datetime(2026, 10, 25, 2, 50, tzinfo=warsaw)
+    date2 = datetime(2026, 10, 25, 2, 10, tzinfo=warsaw, fold=1)
+    acc_id = 1
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=a1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=a2,
+    )
+
+    p = Position.from_trades([t2, t1])
+
+    assert p.quantity == Decimal(0)
+    assert p.realized_pnl == Money(Decimal(20), Currency.USD)
 
 
 def test_position_from_trades_same_date_buy_then_sell():
