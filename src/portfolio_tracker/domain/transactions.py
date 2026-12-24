@@ -209,3 +209,71 @@ class CashTransaction(Transaction):
                     f"Unsupported CashTransactionType: "
                     f"{self.type} in cash_effect method"
                 )
+
+
+class DividendTransactionType(StrEnum):
+    """Kind of cash movement caused by a dividend."""
+
+    PAYOUT = "PAYOUT"
+    WITHHOLDING_TAX = "WITHHOLDING_TAX"
+
+@dataclass(frozen=True, kw_only=True)
+class DividendTransaction(Transaction):
+    """Dividend paid by an instrument, or tax withheld from it.
+
+    Attributes:
+        ticker: Symbol of the paying instrument, stored stripped and uppercased.
+        amount: Positive amount, in the account currency. The sign comes from `type`.
+        type: Whether this is the payout or the withholding tax.
+
+    Raises:
+        TypeError: If `ticker` is not str, `amount` is not Money or `type` is not
+            DividendTransactionType.
+        ValueError: If `amount` is not positive.
+    """
+
+    ticker: str
+    amount: Money
+    type: DividendTransactionType
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+
+
+        if not isinstance(self.ticker, str):
+            raise TypeError("Ticker in DividendTransaction must be str")
+
+        object.__setattr__(self, "ticker", self.ticker.strip().upper())
+
+        if not self.ticker:
+            raise ValueError("Ticker cannot be empty")
+
+        # Amount validation
+        if not isinstance(self.amount, Money):
+            raise TypeError("Amount must be Money type")
+        if self.amount.amount <= 0:
+            raise ValueError(
+                "Amount of money in the DividendTransaction must be a positive number"
+            )
+
+        # Type validation
+        if not isinstance(self.type, DividendTransactionType):
+            raise TypeError("Type must be DividendTransactionType type")
+
+    @property
+    def cash_effect(self) -> Money:
+        """Amount signed by the transaction type.
+
+        Positive for PAYOUT, negative for WITHHOLDING_TAX.
+        """
+        match self.type:
+            case DividendTransactionType.PAYOUT:
+                return self.amount
+            case DividendTransactionType.WITHHOLDING_TAX:
+                return -self.amount
+            case _:
+                raise ValueError(
+                    f"Unsupported DividendTransactionType: "
+                    f"{self.type} in cash_effect method"
+                )
+
