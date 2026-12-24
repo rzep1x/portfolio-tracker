@@ -257,3 +257,19 @@ class Account:
         }
 
         return cls(info, positions, cash_balance, dividends, withholding_taxes, fees)
+
+    @property
+    def total_dividends(self) -> Money:
+        return sum(
+            self.dividends.values(), start=Money(Decimal(0), self.info.currency)
+        )
+
+    @property
+    def total_withholding_tax(self) -> Money:
+        return sum(
+            self.withholding_taxes.values(), start=Money(Decimal(0), self.info.currency)
+        )
+
+    @property
+    def net_dividends(self):
+        return self.total_dividends - self.total_withholding_tax
