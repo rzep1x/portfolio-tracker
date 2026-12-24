@@ -217,6 +217,7 @@ class DividendTransactionType(StrEnum):
     PAYOUT = "PAYOUT"
     WITHHOLDING_TAX = "WITHHOLDING_TAX"
 
+
 @dataclass(frozen=True, kw_only=True)
 class DividendTransaction(Transaction):
     """Dividend paid by an instrument, or tax withheld from it.
@@ -238,7 +239,6 @@ class DividendTransaction(Transaction):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-
 
         if not isinstance(self.ticker, str):
             raise TypeError("Ticker in DividendTransaction must be str")
@@ -276,4 +276,3 @@ class DividendTransaction(Transaction):
                     f"Unsupported DividendTransactionType: "
                     f"{self.type} in cash_effect method"
                 )
-
