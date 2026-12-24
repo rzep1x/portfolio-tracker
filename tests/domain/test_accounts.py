@@ -930,6 +930,7 @@ def test_account_from_transactions_fee_with_trade():
     assert acc.cash_balance == Money(Decimal("-765.48"), Currency.PLN)
     assert acc.positions["NVDA"].quantity == Decimal(1)
     assert acc.positions["NVDA"].cost_basis == Money(Decimal("190.12"), Currency.USD)
+    assert acc.positions["NVDA"].realized_pnl == Money(Decimal(0), Currency.USD)
 
 
 def test_account_from_transactions_fee_in_other_currency():
@@ -940,7 +941,7 @@ def test_account_from_transactions_fee_in_other_currency():
         date=date, account_id=1, amount=a, type=CashTransactionType.FEE
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="differs from account currency"):
         Account.from_transactions(info, [ct])
 
 
