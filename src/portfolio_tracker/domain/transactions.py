@@ -229,7 +229,7 @@ class DividendTransaction(Transaction):
     Raises:
         TypeError: If `ticker` is not str, `amount` is not Money or `type` is not
             DividendTransactionType.
-        ValueError: If `amount` is not positive.
+        ValueError: If `ticker` is empty or `amount` is not positive.
     """
 
     ticker: str
