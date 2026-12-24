@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -58,6 +58,7 @@ class Transaction(ABC):
         # Naive and aware datetimes cannot be compared, so sorting trades would fail
         if self.date.utcoffset() is None:
             raise ValueError("Date of the transaction must have a time zone")
+        object.__setattr__(self, "date", self.date.astimezone(UTC))
 
         if not isinstance(self.account_id, int):
             raise TypeError("Account id of the transaction must be int type")
