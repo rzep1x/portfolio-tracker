@@ -51,7 +51,7 @@ class Portfolio:
 
         Args:
             infos: One entry per account. An account without transactions gets
-                no positions, zero cash and zero fees.
+                no positions, dividends or withholding taxes, and zero cash and fees.
             transactions: Transactions of all accounts. They do not have to be
                 sorted by date, but trades with identical `date` keep this order.
 
@@ -207,14 +207,22 @@ class Portfolio:
 
     @property
     def dividends_by_currency(self) -> dict[Currency, Money]:
-        """Dividends summed across all accounts, separately for each currency."""
+        """Gross dividends summed across accounts, keyed by account currency.
+
+        Tax is not subtracted. Every account currency is present, with zero if its
+        accounts received no dividends.
+        """
         return self._sum_by_currency(
             account.total_dividends for account in self.accounts.values()
         )
 
     @property
     def withholding_taxes_by_currency(self) -> dict[Currency, Money]:
-        """Withholding tax summed across all accounts, separately for each currency."""
+        """Withholding tax summed across accounts, keyed by account currency.
+
+        Amounts are positive. Every account currency is present, with zero if no tax
+        was withheld on its accounts.
+        """
         return self._sum_by_currency(
             acc.total_withholding_tax for acc in self.accounts.values()
         )

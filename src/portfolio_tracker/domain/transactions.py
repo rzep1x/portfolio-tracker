@@ -1,4 +1,4 @@
-"""Transactions that change an account: trades and cash operations."""
+"""Transactions that change an account: trades, cash operations and dividends."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -225,6 +225,8 @@ class DividendTransaction(Transaction):
     Attributes:
         ticker: Symbol of the paying instrument, stored stripped and uppercased.
         amount: Positive amount, in the account currency. The sign comes from `type`.
+            A PAYOUT is the gross amount; record its tax as a separate
+            WITHHOLDING_TAX transaction.
         type: Whether this is the payout or the withholding tax.
 
     Raises:
