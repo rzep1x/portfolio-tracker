@@ -10,6 +10,8 @@ from portfolio_tracker.domain.portfolio import Portfolio
 from portfolio_tracker.domain.transactions import (
     CashTransaction,
     CashTransactionType,
+    DividendTransaction,
+    DividendTransactionType,
     Side,
     Trade,
 )
@@ -928,3 +930,252 @@ def test_portfolio_total_cash_rate_infinite():
 
     with pytest.raises(ValueError):
         portfolio.total_cash(Currency.PLN, {Currency.USD: Decimal("Infinity")})
+
+
+# Portfolio.dividends_by_currency tests
+
+
+def test_portfolio_dividends_by_currency_empty():
+    portfolio = Portfolio({})
+
+    assert portfolio.dividends_by_currency == {}
+
+
+def test_portfolio_dividends_by_currency_account_without_dividends():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(1000), Currency.PLN)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
+
+    portfolio = Portfolio.from_transactions([info], [ct])
+
+    assert portfolio.dividends_by_currency == {
+        Currency.PLN: Money(Decimal(0), Currency.PLN)
+    }
+
+
+def test_portfolio_dividends_by_currency_one_account_two_tickers():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(20), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="AAPL",
+        amount=Money(Decimal("7.50"), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+
+    portfolio = Portfolio.from_transactions([info], [d1, d2])
+
+    assert portfolio.dividends_by_currency == {
+        Currency.PLN: Money(Decimal("27.50"), Currency.PLN)
+    }
+
+
+def test_portfolio_dividends_by_currency_two_accounts_same_currency():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(20), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        amount=Money(Decimal(5), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [d1, d2])
+
+    assert portfolio.dividends_by_currency == {
+        Currency.PLN: Money(Decimal(25), Currency.PLN)
+    }
+
+
+def test_portfolio_dividends_by_currency_two_accounts_different_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="CDR",
+        amount=Money(Decimal(20), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        amount=Money(Decimal(5), Currency.USD),
+        type=DividendTransactionType.PAYOUT,
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [d1, d2])
+
+    assert portfolio.dividends_by_currency == {
+        Currency.PLN: Money(Decimal(20), Currency.PLN),
+        Currency.USD: Money(Decimal(5), Currency.USD),
+    }
+
+
+def test_portfolio_dividends_by_currency_withholding_tax_not_subtracted():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(20), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(3), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+
+    portfolio = Portfolio.from_transactions([info], [d1, d2])
+
+    assert portfolio.dividends_by_currency == {
+        Currency.PLN: Money(Decimal(20), Currency.PLN)
+    }
+
+
+# Portfolio.withholding_taxes_by_currency tests
+
+
+def test_portfolio_withholding_taxes_by_currency_empty():
+    portfolio = Portfolio({})
+
+    assert portfolio.withholding_taxes_by_currency == {}
+
+
+def test_portfolio_withholding_taxes_by_currency_account_without_tax():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = Portfolio.from_transactions([info], [])
+
+    assert portfolio.withholding_taxes_by_currency == {
+        Currency.PLN: Money(Decimal("0"), Currency.PLN)
+    }
+
+
+def test_portfolio_withholding_taxes_by_currency_one_account_two_tickers():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal("3"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="AAPL",
+        amount=Money(Decimal("1.13"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+
+    portfolio = Portfolio.from_transactions([info], [d1, d2])
+
+    assert portfolio.withholding_taxes_by_currency == {
+        Currency.PLN: Money(Decimal("4.13"), Currency.PLN)
+    }
+
+
+def test_portfolio_withholding_taxes_by_currency_two_accounts_same_currency():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="CDR",
+        amount=Money(Decimal("3"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        amount=Money(Decimal("5"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [d1, d2])
+
+    assert portfolio.withholding_taxes_by_currency == {
+        Currency.PLN: Money(Decimal("8"), Currency.PLN),
+    }
+
+
+def test_portfolio_withholding_taxes_by_currency_two_accounts_different_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "IKE", Broker.XTB, Currency.USD)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="CDR",
+        amount=Money(Decimal("3"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        amount=Money(Decimal("5"), Currency.USD),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [d1, d2])
+
+    assert portfolio.withholding_taxes_by_currency == {
+        Currency.PLN: Money(Decimal("3"), Currency.PLN),
+        Currency.USD: Money(Decimal("5"), Currency.USD),
+    }
+
+
+def test_portfolio_withholding_taxes_by_currency_payout_not_counted():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    d1 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal("20"), Currency.PLN),
+        type=DividendTransactionType.PAYOUT,
+    )
+    d2 = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal("3"), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+    )
+
+    portfolio = Portfolio.from_transactions([info], [d1, d2])
+
+    assert portfolio.withholding_taxes_by_currency == {
+        Currency.PLN: Money(Decimal("3"), Currency.PLN)
+    }

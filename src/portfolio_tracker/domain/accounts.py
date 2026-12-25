@@ -11,6 +11,8 @@ from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import (
     CashTransaction,
     CashTransactionType,
+    DividendTransaction,
+    DividendTransactionType,
     Trade,
     Transaction,
 )
@@ -68,26 +70,34 @@ class AccountInfo:
 
 @dataclass(frozen=True)
 class Account:
-    """State of one account: its positions, cash and fees.
+    """State of one account: its positions, cash, dividends and fees.
 
     Attributes:
         info: Static data of the account.
         positions: Positions keyed by ticker, each in its instrument currency.
         cash_balance: Cash in the account currency. May be negative.
+        dividends: Gross dividend payouts summed by ticker, in the account currency,
+            zero or positive. Already added to `cash_balance`.
+        withholding_taxes: Tax withheld from dividends summed by ticker, in the
+            account currency, zero or positive. Already deducted from `cash_balance`.
         fees: Sum of FEE transactions in the account currency, zero or positive.
             Already deducted from `cash_balance`.
 
     Raises:
-        TypeError: If `info`, `positions`, `cash_balance`, `fees` or an entry of
-            `positions` has the wrong type.
-        ValueError: If `cash_balance` or `fees` is not in the account currency,
-            `fees` is negative, or a key of `positions` differs from the ticker
-            of its position.
+        TypeError: If any attribute, or a key or value of `positions`, `dividends`
+            or `withholding_taxes`, has the wrong type.
+        ValueError: If `cash_balance`, `fees` or a value of `dividends` or
+            `withholding_taxes` is not in the account currency, `fees` or one of
+            those values is negative, a key of `positions` differs from the ticker
+            of its position, or a key of `dividends` or `withholding_taxes` is empty
+            or not stripped and uppercased.
     """
 
     info: AccountInfo
     positions: dict[str, Position]
     cash_balance: Money
+    dividends: dict[str, Money]
+    withholding_taxes: dict[str, Money]
     fees: Money
 
     def __post_init__(self) -> None:
@@ -107,6 +117,7 @@ class Account:
                 "Currency of cash balance must be same as currency in info"
             )
 
+        # Position items validation
         for ticker, position in self.positions.items():
             if not isinstance(ticker, str):
                 raise TypeError("Every key (ticker) in positions dict must be str type")
@@ -117,6 +128,54 @@ class Account:
             if ticker != position.ticker:
                 raise ValueError(
                     "Every key (ticker) must match value (position) ticker"
+                )
+
+        # Dividends validation
+        if not isinstance(self.dividends, dict):
+            raise TypeError("Dividends in account must be dict type")
+        for ticker, money in self.dividends.items():
+            if not isinstance(ticker, str):
+                raise TypeError("Every key (ticker) in dividends dict must be str type")
+            if not ticker or ticker != ticker.strip().upper():
+                raise ValueError(
+                    "Every key (ticker) in dividends dict "
+                    "must be stripped and uppercased"
+                )
+            if not isinstance(money, Money):
+                raise TypeError(
+                    "Every value (Money) in dividends dict must be Money type"
+                )
+            if money.currency != self.info.currency:
+                raise ValueError("Dividend currency must be same currency as account")
+            if money.amount < 0:
+                raise ValueError("Money amount in dividends dict cannot be negative")
+
+        # Withholding taxes validation
+        if not isinstance(self.withholding_taxes, dict):
+            raise TypeError("Withholding tax in account must be dict type")
+        for ticker, money in self.withholding_taxes.items():
+            if not isinstance(ticker, str):
+                raise TypeError(
+                    "Every key (ticker) in withholding_taxes dict must be str type"
+                )
+
+            if not ticker or ticker != ticker.strip().upper():
+                raise ValueError(
+                    "Every key (ticker) in withholding_taxes "
+                    "dict must be stripped and uppercased"
+                )
+
+            if not isinstance(money, Money):
+                raise TypeError(
+                    "Every value (Money) in withholding_taxes dict must be Money type"
+                )
+            if money.currency != self.info.currency:
+                raise ValueError(
+                    "Withholding tax currency must be same currency as account"
+                )
+            if money.amount < 0:
+                raise ValueError(
+                    "Money amount in withholding tax dict cannot be negative"
                 )
 
         if not isinstance(self.fees, Money):
@@ -132,7 +191,8 @@ class Account:
     ) -> Self:
         """Build an account by replaying its transactions.
 
-        Cash and fees start at zero. Nothing stops cash from becoming negative.
+        Cash and fees start at zero, dividends and withholding taxes start empty.
+        Nothing stops cash from becoming negative.
 
         Args:
             info: Static data of the account.
@@ -140,7 +200,9 @@ class Account:
                 sorted by date, but trades with identical `date` keep this order.
 
         Returns:
-            The account with its positions (closed ones included), cash and fees.
+            The account with its positions (closed ones included), cash, dividends,
+            withholding taxes and fees. A ticker is a key of `dividends` or
+            `withholding_taxes` only if it has a transaction of that kind.
 
         Raises:
             TypeError: If `info` or a transaction has the wrong type.
@@ -150,14 +212,18 @@ class Account:
                 (e.g. selling more than held).
         """
         trades_by_ticker: defaultdict[str, list[Trade]] = defaultdict(list)
+        dividends: dict[str, Money] = {}
+        withholding_taxes: dict[str, Money] = {}
 
         if not isinstance(info, AccountInfo):
             raise TypeError("Account info in account must be AccountInfo type")
 
-        cash_balance = Money(Decimal(0), info.currency)
-        fees = Money(Decimal(0), info.currency)
+        zero = Money(Decimal(0), info.currency)
+        cash_balance = zero
+        fees = zero
 
         found_external_ids = set()
+
         for transaction in transactions:
             # 1. Type first, so wrong objects get TypeError:
             if not isinstance(transaction, Transaction):
@@ -187,6 +253,15 @@ class Account:
                     trades_by_ticker[transaction.ticker].append(transaction)
                 case CashTransaction(type=CashTransactionType.FEE):
                     fees += transaction.amount
+                case DividendTransaction(type=DividendTransactionType.PAYOUT):
+                    dividends[transaction.ticker] = (
+                        dividends.get(transaction.ticker, zero) + transaction.amount
+                    )
+                case DividendTransaction(type=DividendTransactionType.WITHHOLDING_TAX):
+                    withholding_taxes[transaction.ticker] = (
+                        withholding_taxes.get(transaction.ticker, zero)
+                        + transaction.amount
+                    )
             cash_balance += transaction.cash_effect
 
         positions = {
@@ -194,4 +269,21 @@ class Account:
             for ticker, trades in trades_by_ticker.items()
         }
 
-        return cls(info, positions, cash_balance, fees)
+        return cls(info, positions, cash_balance, dividends, withholding_taxes, fees)
+
+    @property
+    def total_dividends(self) -> Money:
+        """Gross dividends of all tickers, in the account currency."""
+        return sum(self.dividends.values(), start=Money(Decimal(0), self.info.currency))
+
+    @property
+    def total_withholding_tax(self) -> Money:
+        """Withholding tax of all tickers, in the account currency."""
+        return sum(
+            self.withholding_taxes.values(), start=Money(Decimal(0), self.info.currency)
+        )
+
+    @property
+    def net_dividends(self) -> Money:
+        """Dividends minus withholding tax. Negative if the tax is larger."""
+        return self.total_dividends - self.total_withholding_tax

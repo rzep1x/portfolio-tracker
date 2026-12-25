@@ -119,10 +119,11 @@ The order below is the general direction and may change.
 
 - [x] Domain model: money, transactions, positions, accounts, portfolio
 - [x] CI: linting, formatting, strict type checking, tests
-- [ ] Domain refinements: profit in account currency, dividends
+- [ ] Domain refinements: profit in account currency
 - [ ] Broker import: XTB parser and a synthetic sample file
 - [ ] Market data: prices and NBP exchange rates; portfolio value,
       allocation and unrealized gain
+- [ ] Dividends in base currency, converted at the NBP rate of the payout date
 - [ ] Benchmark comparison
 - [ ] Streamlit dashboard, deployed as a public demo
 - [ ] Storage: PostgreSQL in Docker, SQLAlchemy models, Alembic migrations,

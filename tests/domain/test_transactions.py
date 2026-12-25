@@ -8,6 +8,8 @@ from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.transactions import (
     CashTransaction,
     CashTransactionType,
+    DividendTransaction,
+    DividendTransactionType,
     Side,
     Trade,
     Transaction,
@@ -867,3 +869,226 @@ def test_cash_transaction_cash_effect_unsupported_type():
 
     with pytest.raises(ValueError):
         ct.cash_effect  # noqa: B018
+
+
+# DividendTransaction tests
+
+
+def test_dividend_transaction_create():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    assert dt.date == date
+    assert dt.account_id == 1
+    assert dt.ticker == "NVDA"
+    assert dt.amount == a
+    assert dt.type == DividendTransactionType.PAYOUT
+
+
+def test_dividend_transaction_ticker_is_upper():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "nvda"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    assert dt.ticker == "NVDA"
+
+
+def test_dividend_transaction_ticker_whitespace_is_stripped():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = " \tNVDA\n"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    assert dt.ticker == "NVDA"
+
+
+def test_dividend_transaction_ticker_wrong_type():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = 123
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(TypeError, match="Ticker"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_ticker_empty():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = ""
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(ValueError, match="Ticker"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_ticker_whitespace():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "   "
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(ValueError, match="Ticker"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_amount_wrong_type():
+    a = Decimal("12.50")
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(TypeError, match="Amount"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_amount_is_negative():
+    a = Money(Decimal("-12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(ValueError, match="Amount"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_amount_is_zero():
+    a = Money(Decimal(0), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(ValueError, match="Amount"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_invalid_type():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = "PAYOUT"
+
+    with pytest.raises(TypeError, match="DividendTransactionType"):
+        DividendTransaction(
+            date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+        )
+
+
+def test_dividend_transaction_create_invalid_account_id():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+
+    with pytest.raises(TypeError, match="Account id"):
+        DividendTransaction(date=date, account_id="1", ticker=ticker, amount=a, type=t)
+
+    with pytest.raises(ValueError, match="Account id"):
+        DividendTransaction(date=date, account_id=0, ticker=ticker, amount=a, type=t)
+
+
+def test_dividend_transaction_external_id():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker=ticker,
+        amount=a,
+        type=t,
+        external_id=" 123456 ",
+    )
+
+    assert dt.external_id == "123456"
+
+
+def test_dividend_transaction_is_frozen():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        dt.type = DividendTransactionType.WITHHOLDING_TAX
+
+
+def test_dividend_transaction_cash_effect_payout():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    assert dt.cash_effect == Money(Decimal("12.50"), Currency.PLN)
+
+
+def test_dividend_transaction_cash_effect_withholding_tax():
+    a = Money(Decimal("1.88"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.WITHHOLDING_TAX
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+
+    assert dt.cash_effect == Money(Decimal("-1.88"), Currency.PLN)
+
+
+def test_dividend_transaction_cash_effect_unsupported_type():
+    a = Money(Decimal("12.50"), Currency.PLN)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    ticker = "NVDA"
+    t = DividendTransactionType.PAYOUT
+    dt = DividendTransaction(
+        date=date, account_id=acc_id, ticker=ticker, amount=a, type=t
+    )
+    # bypass frozen + __post_init__ validation to reach the fallback branch
+    object.__setattr__(dt, "type", "RANDOM")
+
+    with pytest.raises(ValueError):
+        dt.cash_effect  # noqa: B018

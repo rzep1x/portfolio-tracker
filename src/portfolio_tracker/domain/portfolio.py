@@ -1,6 +1,7 @@
 """Portfolio of accounts and the totals computed across them."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Self
@@ -50,7 +51,7 @@ class Portfolio:
 
         Args:
             infos: One entry per account. An account without transactions gets
-                no positions, zero cash and zero fees.
+                no positions, dividends or withholding taxes, and zero cash and fees.
             transactions: Transactions of all accounts. They do not have to be
                 sorted by date, but trades with identical `date` keep this order.
 
@@ -120,17 +121,61 @@ class Portfolio:
                     positions[position.ticker] += position
         return positions
 
+    @staticmethod
+    def _sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
+        """Sum amounts separately for each currency."""
+        result: dict[Currency, Money] = {}
+        for amount in amounts:
+            if amount.currency not in result:
+                result[amount.currency] = amount
+            else:
+                result[amount.currency] += amount
+        return result
+
+    @staticmethod
+    def _convert_and_sum(
+        amounts: dict[Currency, Money],
+        base_currency: Currency,
+        rates: dict[Currency, Decimal],
+    ) -> Money:
+        """Convert amounts per currency to `base_currency` and sum them.
+
+        Zero amounts and amounts already in `base_currency` need no rate.
+
+        Raises:
+            TypeError: If `base_currency` or `rates` has the wrong type.
+            ValueError: If a currency with a non-zero amount has no rate.
+        """
+        if not isinstance(base_currency, Currency):
+            raise TypeError("Base currency of portfolio must be Currency type")
+        if not isinstance(rates, dict):
+            raise TypeError("Rates must be dict type")
+
+        total = Money(Decimal(0), base_currency)
+        for currency, amount in amounts.items():
+            if currency == base_currency:
+                total += amount
+            else:
+                if amount.amount == Decimal(0):
+                    continue
+
+                if currency not in rates:
+                    raise ValueError(
+                        f"Rate of {currency} to {base_currency} "
+                        f"is not provided in rates dict"
+                    )
+
+                rate = rates[currency]
+                converted = amount.currency_conversion(base_currency, rate)
+                total += converted
+        return total
+
     @property
     def cash_balances(self) -> dict[Currency, Money]:
         """Cash summed across all accounts, separately for each currency."""
-        cash_balances = {}
-        for account in self.accounts.values():
-            if account.cash_balance.currency not in cash_balances:
-                cash_balances[account.cash_balance.currency] = account.cash_balance
-            else:
-                cash_balances[account.cash_balance.currency] += account.cash_balance
-
-        return cash_balances
+        return self._sum_by_currency(
+            account.cash_balance for account in self.accounts.values()
+        )
 
     def total_cash(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
@@ -156,26 +201,28 @@ class Portfolio:
             TypeError: If `base_currency` or `rates` has the wrong type.
             ValueError: If a currency with a non-zero balance has no rate.
         """
-        if not isinstance(base_currency, Currency):
-            raise TypeError("Base currency of portfolio must be Currency type")
-        if not isinstance(rates, dict):
-            raise TypeError("Rates must be dict type")
+        return self._convert_and_sum(
+            amounts=self.cash_balances, base_currency=base_currency, rates=rates
+        )
 
-        total = Money(Decimal(0), base_currency)
-        for currency, cash_balance in self.cash_balances.items():
-            if currency == base_currency:
-                total += cash_balance
-            else:
-                if cash_balance.amount == Decimal(0):
-                    continue
+    @property
+    def dividends_by_currency(self) -> dict[Currency, Money]:
+        """Gross dividends summed across accounts, keyed by account currency.
 
-                if currency not in rates:
-                    raise ValueError(
-                        f"Rate of {currency} to {base_currency} "
-                        f"is not provided in rates dict"
-                    )
+        Tax is not subtracted. Every account currency is present, with zero if its
+        accounts received no dividends.
+        """
+        return self._sum_by_currency(
+            account.total_dividends for account in self.accounts.values()
+        )
 
-                rate = rates[currency]
-                converted = cash_balance.currency_conversion(base_currency, rate)
-                total += converted
-        return total
+    @property
+    def withholding_taxes_by_currency(self) -> dict[Currency, Money]:
+        """Withholding tax summed across accounts, keyed by account currency.
+
+        Amounts are positive. Every account currency is present, with zero if no tax
+        was withheld on its accounts.
+        """
+        return self._sum_by_currency(
+            acc.total_withholding_tax for acc in self.accounts.values()
+        )
