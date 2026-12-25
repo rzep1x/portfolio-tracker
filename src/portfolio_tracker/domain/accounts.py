@@ -135,6 +135,8 @@ class Account:
         for ticker, money in self.dividends.items():
             if not isinstance(ticker, str):
                 raise TypeError("Every key (ticker) in dividends dict must be str type")
+            if not ticker or ticker != ticker.strip().upper():
+                raise ValueError("Every key (ticker) in dividends dict must be stripped and uppercased")
             if not isinstance(money, Money):
                 raise TypeError(
                     "Every value (Money) in dividends dict must be Money type"
