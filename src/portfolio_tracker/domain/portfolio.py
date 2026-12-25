@@ -212,7 +212,7 @@ class Portfolio:
             account.total_dividends for account in self.accounts.values()
         )
 
-    @property
+
     def total_dividends(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
     ) -> Money:
@@ -241,7 +241,7 @@ class Portfolio:
             acc.total_withholding_tax for acc in self.accounts.values()
         )
 
-    @property
+
     def total_withholding_tax(
         self, base_currency: Currency, rates: dict[Currency, Decimal]
     ) -> Money:
