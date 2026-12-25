@@ -88,8 +88,9 @@ class Account:
             or `withholding_taxes`, has the wrong type.
         ValueError: If `cash_balance`, `fees` or a value of `dividends` or
             `withholding_taxes` is not in the account currency, `fees` or one of
-            those values is negative, or a key of `positions` differs from the
-            ticker of its position.
+            those values is negative, a key of `positions` differs from the ticker
+            of its position, or a key of `dividends` or `withholding_taxes` is empty
+            or not stripped and uppercased.
     """
 
     info: AccountInfo
@@ -136,7 +137,10 @@ class Account:
             if not isinstance(ticker, str):
                 raise TypeError("Every key (ticker) in dividends dict must be str type")
             if not ticker or ticker != ticker.strip().upper():
-                raise ValueError("Every key (ticker) in dividends dict must be stripped and uppercased")
+                raise ValueError(
+                    "Every key (ticker) in dividends dict "
+                    "must be stripped and uppercased"
+                )
             if not isinstance(money, Money):
                 raise TypeError(
                     "Every value (Money) in dividends dict must be Money type"
@@ -154,9 +158,13 @@ class Account:
                 raise TypeError(
                     "Every key (ticker) in withholding_taxes dict must be str type"
                 )
+
             if not ticker or ticker != ticker.strip().upper():
-                raise ValueError("Every key (ticker) in withholding_taxes dict must be stripped and uppercased")
+                raise ValueError(
+                    "Every key (ticker) in withholding_taxes "
+                    "dict must be stripped and uppercased"
                 )
+
             if not isinstance(money, Money):
                 raise TypeError(
                     "Every value (Money) in withholding_taxes dict must be Money type"

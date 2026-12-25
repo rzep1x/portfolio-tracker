@@ -378,6 +378,72 @@ def test_account_withholding_taxes_negative():
         Account(info, {}, cash, dividends, taxes, fees)
 
 
+def test_account_dividends_key_not_uppercase():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {"nvda": Money(Decimal(5), Currency.PLN)}
+    taxes = {}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in dividends dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
+def test_account_dividends_key_not_stripped():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {" NVDA ": Money(Decimal(5), Currency.PLN)}
+    taxes = {}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in dividends dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
+def test_account_dividends_key_empty():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {"": Money(Decimal(5), Currency.PLN)}
+    taxes = {}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in dividends dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
+def test_account_withholding_taxes_key_not_uppercase():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {}
+    taxes = {"nvda": Money(Decimal(5), Currency.PLN)}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in withholding_taxes dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
+def test_account_withholding_taxes_key_not_stripped():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {}
+    taxes = {" NVDA ": Money(Decimal(5), Currency.PLN)}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in withholding_taxes dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
+def test_account_withholding_taxes_key_empty():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal(1000), Currency.PLN)
+    dividends = {}
+    taxes = {"": Money(Decimal(5), Currency.PLN)}
+    fees = Money(Decimal(0), Currency.PLN)
+
+    with pytest.raises(ValueError, match="in withholding_taxes dict must be stripped"):
+        Account(info, {}, cash, dividends, taxes, fees)
+
+
 # Account.from_transactions tests
 
 
