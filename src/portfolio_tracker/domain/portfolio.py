@@ -212,55 +212,9 @@ class Portfolio:
             account.total_dividends for account in self.accounts.values()
         )
 
-
-    def total_dividends(
-        self, base_currency: Currency, rates: dict[Currency, Decimal]
-    ) -> Money:
-        """Sum gross dividends across all accounts, converted to one currency.
-
-        Args:
-            base_currency: Currency of the result.
-            rates: Exchange rates to `base_currency`, as in `total_cash`.
-
-        Returns:
-            Sum of all dividends in `base_currency`, withholding tax not
-            subtracted. Not rounded.
-
-        Raises:
-            TypeError: If `base_currency` or `rates` has the wrong type.
-            ValueError: If a currency with non-zero dividends has no rate.
-        """
-        return self._convert_and_sum(
-            amounts=self.dividends_by_currency, base_currency=base_currency, rates=rates
-        )
-
     @property
     def withholding_taxes_by_currency(self) -> dict[Currency, Money]:
         """Withholding tax summed across all accounts, separately for each currency."""
         return self._sum_by_currency(
             acc.total_withholding_tax for acc in self.accounts.values()
-        )
-
-
-    def total_withholding_tax(
-        self, base_currency: Currency, rates: dict[Currency, Decimal]
-    ) -> Money:
-        """Sum withholding tax across all accounts, converted to one currency.
-
-        Args:
-            base_currency: Currency of the result.
-            rates: Exchange rates to `base_currency`, as in `total_cash`.
-
-        Returns:
-            Sum of all withholding tax in `base_currency`, as a positive amount.
-            Not rounded.
-
-        Raises:
-            TypeError: If `base_currency` or `rates` has the wrong type.
-            ValueError: If a currency with non-zero tax has no rate.
-        """
-        return self._convert_and_sum(
-            amounts=self.withholding_taxes_by_currency,
-            base_currency=base_currency,
-            rates=rates,
         )
