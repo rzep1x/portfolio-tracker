@@ -136,7 +136,7 @@ class Portfolio:
     def _convert_and_sum(
         amounts: dict[Currency, Money],
         base_currency: Currency,
-        rates: dict[Currency, Decimal]
+        rates: dict[Currency, Decimal],
     ) -> Money:
         """Convert amounts per currency to `base_currency` and sum them.
 
@@ -202,9 +202,7 @@ class Portfolio:
             ValueError: If a currency with a non-zero balance has no rate.
         """
         return self._convert_and_sum(
-            amounts=self.cash_balances,
-            base_currency=base_currency,
-            rates=rates
+            amounts=self.cash_balances, base_currency=base_currency, rates=rates
         )
 
     @property
@@ -233,11 +231,8 @@ class Portfolio:
             ValueError: If a currency with non-zero dividends has no rate.
         """
         return self._convert_and_sum(
-            amounts=self.dividends_by_currency,
-            base_currency=base_currency,
-            rates=rates
+            amounts=self.dividends_by_currency, base_currency=base_currency, rates=rates
         )
-
 
     @property
     def withholding_taxes_by_currency(self) -> dict[Currency, Money]:
@@ -267,5 +262,5 @@ class Portfolio:
         return self._convert_and_sum(
             amounts=self.withholding_taxes_by_currency,
             base_currency=base_currency,
-            rates=rates
+            rates=rates,
         )
