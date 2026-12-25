@@ -271,6 +271,6 @@ class Account:
         )
 
     @property
-    def net_dividends(self):
+    def net_dividends(self) -> Money:
         """Dividends minus withholding tax. Negative if the tax is larger."""
         return self.total_dividends - self.total_withholding_tax
