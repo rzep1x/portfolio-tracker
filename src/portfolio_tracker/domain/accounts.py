@@ -152,6 +152,9 @@ class Account:
                 raise TypeError(
                     "Every key (ticker) in withholding_taxes dict must be str type"
                 )
+            if not ticker or ticker != ticker.strip().upper():
+                raise ValueError("Every key (ticker) in withholding_taxes dict must be stripped and uppercased")
+                )
             if not isinstance(money, Money):
                 raise TypeError(
                     "Every value (Money) in withholding_taxes dict must be Money type"
