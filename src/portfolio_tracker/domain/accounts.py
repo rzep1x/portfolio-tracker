@@ -260,14 +260,17 @@ class Account:
 
     @property
     def total_dividends(self) -> Money:
+        """Gross dividends of all tickers, in the account currency."""
         return sum(self.dividends.values(), start=Money(Decimal(0), self.info.currency))
 
     @property
     def total_withholding_tax(self) -> Money:
+        """Withholding tax of all tickers, in the account currency."""
         return sum(
             self.withholding_taxes.values(), start=Money(Decimal(0), self.info.currency)
         )
 
     @property
     def net_dividends(self):
+        """Dividends minus withholding tax. Negative if the tax is larger."""
         return self.total_dividends - self.total_withholding_tax
