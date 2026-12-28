@@ -1,3 +1,5 @@
+"""Parser of XTB "Cash Operations" exports (XLSX) into domain transactions."""
+
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -19,16 +21,20 @@ from portfolio_tracker.domain.transactions import (
     Transaction,
 )
 
-_TRADE_COMMENT = re.compile(
-    r"(?:OPEN|CLOSE) BUY (?:[A-Z]\S* )?"
-    r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
-)
-
-_CURRENCY_BY_SUFFIX = {"US": Currency.USD, "DE": Currency.EUR, "PL": Currency.PLN}
-
 
 @dataclass
 class XtbRow:
+    """One row of the Cash Operations sheet.
+
+    Attributes:
+        type: XTB operation type, e.g. "Stock purchase".
+        ticker: XTB symbol with exchange suffix, e.g. "AAPL.US".
+        time: Time of the operation, in UTC.
+        amount: Signed amount in the account currency.
+        external_id: XTB id of the operation.
+        comment: Free text. For trades it holds the quantity and the price.
+    """
+
     type: str
     ticker: str
     time: datetime
@@ -38,6 +44,22 @@ class XtbRow:
 
 
 def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transaction]:
+    """Read the transactions of one account from an XTB Excel export.
+
+    Args:
+        file: Path to the XLSX file, or an open binary stream.
+        account_info: Account the file belongs to. Its currency is used for every
+            amount and is not checked against the file.
+
+    Returns:
+        Transactions in chronological order. Subaccount transfers are skipped.
+
+    Raises:
+        KeyError: If the file has no "Cash Operations" sheet.
+        ValueError: If a row has an unsupported operation type, trade comment or
+            ticker suffix, its amount has an unexpected sign, or a transaction
+            cannot be built from it.
+    """
     transactions: list[Transaction] = []
     for row in _read_rows(file):
         transaction = _to_transaction(row, account_info)
@@ -50,6 +72,14 @@ def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transact
 
 
 def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
+    """Read the data rows of the Cash Operations sheet, oldest first.
+
+    The first five rows are the header and the last one is the total. The export
+    lists the newest operation first. Subaccount transfers are skipped.
+
+    Raises:
+        ValueError: If the time of a row is not a date.
+    """
     wb = load_workbook(file, data_only=True)
     ws = wb["Cash Operations"]
     xtb_rows: list[XtbRow] = []
@@ -70,6 +100,23 @@ def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
 
 
 def _trade(row: XtbRow, account_info: AccountInfo, side: Side) -> Trade:
+    """Build a trade from a purchase or sale row.
+
+    The quantity comes from the comment and the instrument currency from the ticker
+    suffix. If that currency is the account currency, the row amount is also the
+    instrument amount. Otherwise the instrument amount is price times quantity.
+
+    Raises:
+        ValueError: If the comment does not match the expected pattern or the ticker
+            suffix is unknown.
+    """
+    _TRADE_COMMENT = re.compile(
+        r"(?:OPEN|CLOSE) BUY (?:[A-Z]\S* )?"
+        r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
+    )
+
+    _CURRENCY_BY_SUFFIX = {"US": Currency.USD, "DE": Currency.EUR, "PL": Currency.PLN}
+
     comment_match = _TRADE_COMMENT.fullmatch(row.comment)
 
     if comment_match is None:
@@ -103,6 +150,7 @@ def _trade(row: XtbRow, account_info: AccountInfo, side: Side) -> Trade:
 def _cash_transaction(
     row: XtbRow, account_info: AccountInfo, type: CashTransactionType
 ) -> CashTransaction:
+    """Build a cash transaction. The direction comes from `type`, not the sign."""
     return CashTransaction(
         type=type,
         date=row.time,
@@ -115,6 +163,7 @@ def _cash_transaction(
 def _dividend_transaction(
     row: XtbRow, account_info: AccountInfo, type: DividendTransactionType
 ) -> DividendTransaction:
+    """Build a dividend payout or withholding tax. The direction comes from `type`."""
     return DividendTransaction(
         type=type,
         date=row.time,
@@ -126,6 +175,11 @@ def _dividend_transaction(
 
 
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
+    """Map a row to a domain transaction by its XTB operation type.
+
+    Raises:
+        ValueError: If the type is not supported.
+    """
     match row.type:
         case "Stock purchase" | "Stocks/ETF purchase":
             return _trade(row, account_info, Side.BUY)
