@@ -100,7 +100,13 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 amount=Money(row.amount, account_info.currency)
             )
         case "Withdrawal":
-            pass # CashTransaction WITHDRAWAL
+            return CashTransaction(
+                type=CashTransactionType.WITHDRAWAL,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                amount=Money(abs(row.amount), account_info.currency)
+            )
         case _:
             raise ValueError(f"Unsupported XTB operation type: {row.type}")
 
