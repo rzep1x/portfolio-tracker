@@ -103,6 +103,19 @@ def _cash_transaction(
     )
 
 
+def _dividend_transaction(
+    row: XtbRow, account_info: AccountInfo, type: DividendTransactionType
+) -> DividendTransaction:
+    return DividendTransaction(
+        type=type,
+        date=row.time,
+        account_id=account_info.id,
+        external_id=row.external_id,
+        ticker=row.ticker,
+        amount=Money(abs(row.amount), account_info.currency)
+    )
+
+
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
     match row.type:
         case "Stock purchase" | "Stocks/ETF purchase":
@@ -110,22 +123,12 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
         case "Stock sell" | "Stocks/ETF sale":
             return _trade(row, account_info, Side.SELL)
         case "Dividend":
-            return DividendTransaction(
-                type=DividendTransactionType.PAYOUT,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                ticker=row.ticker,
-                amount=Money(row.amount, account_info.currency)
+            return _dividend_transaction(
+                row, account_info, DividendTransactionType.PAYOUT
             )
         case "Withholding tax":
-            return DividendTransaction(
-                type=DividendTransactionType.WITHHOLDING_TAX,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                ticker=row.ticker,
-                amount=Money(abs(row.amount), account_info.currency)
+            return _dividend_transaction(
+                row, account_info, DividendTransactionType.WITHHOLDING_TAX
             )
         case "Transfer" | "IKE deposit" | "IKZE deposit":
             type = (
