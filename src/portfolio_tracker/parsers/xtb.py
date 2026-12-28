@@ -74,7 +74,18 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 amount=Money(abs(row.amount), account_info.currency)
             )
         case "Transfer" | "IKE deposit" | "IKZE deposit":
-            pass # TRANSFER IN or TRANSFER OUT, depends on sign
+            type = (
+                CashTransactionType.TRANSFER_IN
+                if row.amount > 0
+                else CashTransactionType.TRANSFER_OUT
+            )
+            return CashTransaction(
+                type=type,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                amount=Money(abs(row.amount), account_info.currency)
+            )
         case "Free funds interest":
             return CashTransaction(
                 type=CashTransactionType.INTEREST,
