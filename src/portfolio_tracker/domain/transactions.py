@@ -27,7 +27,8 @@ class CashTransactionType(StrEnum):
     TRANSFER_IN = "TRANSFER_IN"
     TRANSFER_OUT = "TRANSFER_OUT"
     FEE = "FEE"
-
+    INTEREST = "INTEREST"
+    INTEREST_TAX = "INTEREST_TAX"
 
 @dataclass(frozen=True, kw_only=True)
 class Transaction(ABC):
