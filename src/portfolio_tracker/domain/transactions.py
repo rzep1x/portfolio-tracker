@@ -197,12 +197,17 @@ class CashTransaction(Transaction):
         and FEE.
         """
         match self.type:
-            case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
+            case (
+            CashTransactionType.DEPOSIT
+            | CashTransactionType.TRANSFER_IN
+            | CashTransactionType.INTEREST
+            ):
                 return self.amount
             case (
                 CashTransactionType.WITHDRAWAL
                 | CashTransactionType.TRANSFER_OUT
                 | CashTransactionType.FEE
+                | CashTransactionType.INTEREST_TAX
             ):
                 return -self.amount
             case _:
