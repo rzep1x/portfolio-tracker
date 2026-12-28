@@ -92,7 +92,13 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 amount=Money(abs(row.amount), account_info.currency)
             )
         case "Deposit":
-            pass # CashTransaction DEPOSIT
+            return CashTransaction(
+                type=CashTransactionType.DEPOSIT,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                amount=Money(row.amount, account_info.currency)
+            )
         case "Withdrawal":
             pass # CashTransaction WITHDRAWAL
         case _:
