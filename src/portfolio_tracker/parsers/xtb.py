@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -5,14 +6,23 @@ from decimal import Decimal
 from openpyxl import load_workbook
 
 from portfolio_tracker.domain.accounts import AccountInfo
-from portfolio_tracker.domain.money import Money
+from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.transactions import (
     CashTransaction,
     CashTransactionType,
     DividendTransaction,
     DividendTransactionType,
+    Side,
+    Trade,
     Transaction,
 )
+
+_TRADE_COMMENT = re.compile(
+    r"(?:OPEN|CLOSE) BUY (?:[A-Z]\S* )?"
+    r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
+)
+
+_CURRENCY_BY_SUFFIX = {"US": Currency.USD, "DE": Currency.EUR, "PL": Currency.PLN}
 
 
 @dataclass
@@ -52,7 +62,32 @@ def _read_rows(file) -> list[XtbRow]:
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
     match row.type:
         case "Stock purchase" | "Stocks/ETF purchase":
-            pass # Trade buy
+            comment_match = _TRADE_COMMENT.fullmatch(row.comment)
+            if comment_match is None:
+                raise ValueError(f"Unsupported trade comment: {row.comment!r}")
+
+            currency_suffix = row.ticker.rsplit(".", 1)[-1]
+            if currency_suffix not in _CURRENCY_BY_SUFFIX:
+                raise ValueError(f"Unknown currency for ticker {row.ticker!r}")
+            instrument_currency = _CURRENCY_BY_SUFFIX[currency_suffix]
+            quantity = Decimal(comment_match["quantity"])
+            settlement_amount = Money(abs(row.amount), account_info.currency)
+            if instrument_currency == account_info.currency:
+                instrument_amount = settlement_amount
+            else:
+                price = Decimal(comment_match["price"])
+                instrument_amount = Money(price * quantity, instrument_currency)
+
+            return Trade(
+                side=Side.BUY,
+                ticker=row.ticker,
+                quantity=quantity,
+                instrument_amount=instrument_amount,
+                settlement_amount=settlement_amount,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id
+            )
         case "Stock sell" | "Stocks/ETF sale":
             pass # Trade sell
         case "Dividend":
