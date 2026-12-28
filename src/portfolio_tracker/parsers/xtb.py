@@ -37,7 +37,7 @@ class XtbRow:
 
 def parse_xtb(file: str, account_info: AccountInfo) -> list[Transaction]:
     rows = _read_rows(file)
-
+    return [_to_transaction(row, account_info) for row in rows]
 
 
 def _read_rows(file) -> list[XtbRow]:
