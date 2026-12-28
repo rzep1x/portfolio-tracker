@@ -1,0 +1,70 @@
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from openpyxl import load_workbook
+
+from portfolio_tracker.domain.accounts import AccountInfo
+from portfolio_tracker.domain.money import Money
+from portfolio_tracker.domain.transactions import Transaction, DividendTransaction, \
+    DividendTransactionType
+
+
+@dataclass
+class XtbRow:
+    type: str
+    ticker: str
+    time: datetime
+    amount: Decimal
+    external_id: str
+    comment: str
+
+
+def parse_xtb(file: str, account_info: AccountInfo) -> list[Transaction]:
+    rows = _read_rows(file)
+
+
+
+def _read_rows(file) -> list[XtbRow]:
+    wb = load_workbook(file, data_only=True)
+    ws = wb["Cash Operations"]
+    xtb_rows: list[XtbRow] = []
+    for row in ws.iter_rows(min_row=6, max_row=ws.max_row - 1, values_only=True):
+        type = str(row[0])
+        ticker = str(row[2])
+        time = row[4]
+        if not isinstance(time, datetime):
+            raise ValueError(f"Time must be a date}")
+        amount = Decimal(str(row[5]))
+        external_id = str(row[6])
+        comment = str(row[7])
+        xtb_rows.append(XtbRow(type, ticker, time, amount, external_id, comment))
+    return xtb_rows[::-1]
+
+def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
+    match row.type:
+        case "Stock Purchase":
+            pass # Trade buy
+        case "Stock sell":
+            pass # Trade sell
+        case "Dividend":
+            return DividendTransaction(
+                type=DividendTransactionType.PAYOUT,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                ticker=row.ticker,
+                amount=Money(row.amount, account_info.currency)
+            )
+        case "Withholding tax":
+            pass  # DividendTransaction WITHHOLDING_TAX
+        case "Transfer":
+            pass # TRANSFER IN or TRANSFER OUT, depends on sign
+        case "Free funds interest":
+            pass # CashTransaction INTEREST
+        case "Free funds interest tax":
+            pass # CashTransaction INTEREST_TAX
+        case _:
+            raise ValueError(f"Unsupported XTB operation type: {row.type}")
+
+
