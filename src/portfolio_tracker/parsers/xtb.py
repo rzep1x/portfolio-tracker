@@ -10,6 +10,8 @@ from portfolio_tracker.domain.transactions import (
     DividendTransaction,
     DividendTransactionType,
     Transaction,
+    CashTransaction,
+    CashTransactionType,
 )
 
 
@@ -38,6 +40,7 @@ def _read_rows(file) -> list[XtbRow]:
             continue # Moves money inside one account, no effect on it
         ticker = str(row[2])
         time = row[4]
+        time = time.replace(tzinfo=UTC)
         if not isinstance(time, datetime):
             raise ValueError("Time must be a date")
         amount = Decimal(str(row[5]))
@@ -47,7 +50,6 @@ def _read_rows(file) -> list[XtbRow]:
     return xtb_rows[::-1]
 
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
-    row.time = row.time.replace(tzinfo=UTC)
     match row.type:
         case "Stock Purchase":
             pass # Trade buy
@@ -74,7 +76,13 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
         case "Transfer":
             pass # TRANSFER IN or TRANSFER OUT, depends on sign
         case "Free funds interest":
-            pass # CashTransaction INTEREST
+            return CashTransaction(
+                type=CashTransactionType.INTEREST,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                amount=Money(row.amount, account_info.currency)
+            )
         case "Free funds interest tax":
             pass # CashTransaction INTEREST_TAX
         case "Deposit":
