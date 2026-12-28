@@ -59,37 +59,56 @@ def _read_rows(file) -> list[XtbRow]:
         xtb_rows.append(XtbRow(type, ticker, time, amount, external_id, comment))
     return xtb_rows[::-1]
 
+
+def _trade(row: XtbRow, account_info: AccountInfo, side: Side) -> Trade:
+    comment_match = _TRADE_COMMENT.fullmatch(row.comment)
+
+    if comment_match is None:
+        raise ValueError(f"Unsupported trade comment: {row.comment!r}")
+
+    currency_suffix = row.ticker.rsplit(".", 1)[-1]
+    if currency_suffix not in _CURRENCY_BY_SUFFIX:
+        raise ValueError(f"Unknown currency for ticker {row.ticker!r}")
+    instrument_currency = _CURRENCY_BY_SUFFIX[currency_suffix]
+
+    quantity = Decimal(comment_match["quantity"])
+    settlement_amount = Money(abs(row.amount), account_info.currency)
+    if instrument_currency == account_info.currency:
+        instrument_amount = settlement_amount
+    else:
+        price = Decimal(comment_match["price"])
+        instrument_amount = Money(price * quantity, instrument_currency)
+
+    return Trade(
+        side=side,
+        ticker=row.ticker,
+        quantity=quantity,
+        instrument_amount=instrument_amount,
+        settlement_amount=settlement_amount,
+        date=row.time,
+        account_id=account_info.id,
+        external_id=row.external_id,
+    )
+
+
+def _cash_transaction(
+    row: XtbRow, account_info: AccountInfo, type: CashTransactionType
+) -> CashTransaction:
+    return CashTransaction(
+        type=type,
+        date=row.time,
+        account_id=account_info.id,
+        external_id=row.external_id,
+        amount=Money(abs(row.amount), account_info.currency)
+    )
+
+
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
     match row.type:
         case "Stock purchase" | "Stocks/ETF purchase":
-            comment_match = _TRADE_COMMENT.fullmatch(row.comment)
-            if comment_match is None:
-                raise ValueError(f"Unsupported trade comment: {row.comment!r}")
-
-            currency_suffix = row.ticker.rsplit(".", 1)[-1]
-            if currency_suffix not in _CURRENCY_BY_SUFFIX:
-                raise ValueError(f"Unknown currency for ticker {row.ticker!r}")
-            instrument_currency = _CURRENCY_BY_SUFFIX[currency_suffix]
-            quantity = Decimal(comment_match["quantity"])
-            settlement_amount = Money(abs(row.amount), account_info.currency)
-            if instrument_currency == account_info.currency:
-                instrument_amount = settlement_amount
-            else:
-                price = Decimal(comment_match["price"])
-                instrument_amount = Money(price * quantity, instrument_currency)
-
-            return Trade(
-                side=Side.BUY,
-                ticker=row.ticker,
-                quantity=quantity,
-                instrument_amount=instrument_amount,
-                settlement_amount=settlement_amount,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id
-            )
+            return _trade(row, account_info, Side.BUY)
         case "Stock sell" | "Stocks/ETF sale":
-            pass # Trade sell
+            return _trade(row, account_info, Side.SELL)
         case "Dividend":
             return DividendTransaction(
                 type=DividendTransactionType.PAYOUT,
@@ -114,45 +133,15 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 if row.amount > 0
                 else CashTransactionType.TRANSFER_OUT
             )
-            return CashTransaction(
-                type=type,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                amount=Money(abs(row.amount), account_info.currency)
-            )
+            return _cash_transaction(row, account_info, type)
         case "Free funds interest":
-            return CashTransaction(
-                type=CashTransactionType.INTEREST,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                amount=Money(row.amount, account_info.currency)
-            )
+            return _cash_transaction(row, account_info, CashTransactionType.INTEREST)
         case "Free funds interest tax":
-            return CashTransaction(
-                type=CashTransactionType.INTEREST_TAX,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                amount=Money(abs(row.amount), account_info.currency)
-            )
+            return _cash_transaction(row, account_info, CashTransactionType.INTEREST_TAX)
         case "Deposit":
-            return CashTransaction(
-                type=CashTransactionType.DEPOSIT,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                amount=Money(row.amount, account_info.currency)
-            )
+            return _cash_transaction(row, account_info, CashTransactionType.DEPOSIT)
         case "Withdrawal":
-            return CashTransaction(
-                type=CashTransactionType.WITHDRAWAL,
-                date=row.time,
-                account_id=account_info.id,
-                external_id=row.external_id,
-                amount=Money(abs(row.amount), account_info.currency)
-            )
+            return _cash_transaction(row, account_info, CashTransactionType.WITHDRAWAL)
         case _:
             raise ValueError(f"Unsupported XTB operation type: {row.type}")
 
