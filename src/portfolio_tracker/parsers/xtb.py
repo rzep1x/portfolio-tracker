@@ -7,11 +7,11 @@ from openpyxl import load_workbook
 from portfolio_tracker.domain.accounts import AccountInfo
 from portfolio_tracker.domain.money import Money
 from portfolio_tracker.domain.transactions import (
+    CashTransaction,
+    CashTransactionType,
     DividendTransaction,
     DividendTransactionType,
     Transaction,
-    CashTransaction,
-    CashTransactionType,
 )
 
 
@@ -84,7 +84,13 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 amount=Money(row.amount, account_info.currency)
             )
         case "Free funds interest tax":
-            pass # CashTransaction INTEREST_TAX
+            return CashTransaction(
+                type=CashTransactionType.INTEREST_TAX,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                amount=Money(abs(row.amount), account_info.currency)
+            )
         case "Deposit":
             pass # CashTransaction DEPOSIT
         case "Withdrawal":
