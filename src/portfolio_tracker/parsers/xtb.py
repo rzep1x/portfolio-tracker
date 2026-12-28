@@ -36,7 +36,7 @@ def _read_rows(file) -> list[XtbRow]:
     xtb_rows: list[XtbRow] = []
     for row in ws.iter_rows(min_row=6, max_row=ws.max_row - 1, values_only=True):
         type = str(row[0])
-        if row.type == "Subaccount transfer":
+        if type == "Subaccount transfer":
             continue # Moves money inside one account, no effect on it
         ticker = str(row[2])
         time = row[4]
