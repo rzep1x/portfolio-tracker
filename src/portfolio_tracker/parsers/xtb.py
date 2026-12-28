@@ -51,9 +51,9 @@ def _read_rows(file) -> list[XtbRow]:
 
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
     match row.type:
-        case "Stock Purchase":
+        case "Stock purchase" | "Stocks/ETF purchase":
             pass # Trade buy
-        case "Stock sell":
+        case "Stock sell" | "Stocks/ETF sale":
             pass # Trade sell
         case "Dividend":
             return DividendTransaction(
@@ -73,7 +73,7 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 ticker=row.ticker,
                 amount=Money(abs(row.amount), account_info.currency)
             )
-        case "Transfer":
+        case "Transfer" | "IKE deposit" | "IKZE deposit":
             pass # TRANSFER IN or TRANSFER OUT, depends on sign
         case "Free funds interest":
             return CashTransaction(
