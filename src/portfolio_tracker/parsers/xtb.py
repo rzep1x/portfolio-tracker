@@ -1,13 +1,16 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from openpyxl import load_workbook
 
 from portfolio_tracker.domain.accounts import AccountInfo
 from portfolio_tracker.domain.money import Money
-from portfolio_tracker.domain.transactions import Transaction, DividendTransaction, \
-    DividendTransactionType
+from portfolio_tracker.domain.transactions import (
+    DividendTransaction,
+    DividendTransactionType,
+    Transaction,
+)
 
 
 @dataclass
@@ -31,10 +34,12 @@ def _read_rows(file) -> list[XtbRow]:
     xtb_rows: list[XtbRow] = []
     for row in ws.iter_rows(min_row=6, max_row=ws.max_row - 1, values_only=True):
         type = str(row[0])
+        if row.type == "Subaccount transfer":
+            continue # Moves money inside one account, no effect on it
         ticker = str(row[2])
         time = row[4]
         if not isinstance(time, datetime):
-            raise ValueError(f"Time must be a date}")
+            raise ValueError("Time must be a date")
         amount = Decimal(str(row[5]))
         external_id = str(row[6])
         comment = str(row[7])
@@ -42,6 +47,7 @@ def _read_rows(file) -> list[XtbRow]:
     return xtb_rows[::-1]
 
 def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
+    row.time = row.time.replace(tzinfo=UTC)
     match row.type:
         case "Stock Purchase":
             pass # Trade buy
@@ -57,13 +63,24 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
                 amount=Money(row.amount, account_info.currency)
             )
         case "Withholding tax":
-            pass  # DividendTransaction WITHHOLDING_TAX
+            return DividendTransaction(
+                type=DividendTransactionType.WITHHOLDING_TAX,
+                date=row.time,
+                account_id=account_info.id,
+                external_id=row.external_id,
+                ticker=row.ticker,
+                amount=Money(abs(row.amount), account_info.currency)
+            )
         case "Transfer":
             pass # TRANSFER IN or TRANSFER OUT, depends on sign
         case "Free funds interest":
             pass # CashTransaction INTEREST
         case "Free funds interest tax":
             pass # CashTransaction INTEREST_TAX
+        case "Deposit":
+            pass # CashTransaction DEPOSIT
+        case "Withdrawal":
+            pass # CashTransaction WITHDRAWAL
         case _:
             raise ValueError(f"Unsupported XTB operation type: {row.type}")
 
