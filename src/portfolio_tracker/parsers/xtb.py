@@ -40,9 +40,9 @@ def _read_rows(file) -> list[XtbRow]:
             continue # Moves money inside one account, no effect on it
         ticker = str(row[2])
         time = row[4]
-        time = time.replace(tzinfo=UTC)
         if not isinstance(time, datetime):
             raise ValueError("Time must be a date")
+        time = time.replace(tzinfo=UTC)
         amount = Decimal(str(row[5]))
         external_id = str(row[6])
         comment = str(row[7])
