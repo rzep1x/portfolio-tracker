@@ -2,6 +2,8 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
+from typing import BinaryIO
 
 from openpyxl import load_workbook
 
@@ -35,12 +37,19 @@ class XtbRow:
     comment: str
 
 
-def parse_xtb(file: str, account_info: AccountInfo) -> list[Transaction]:
-    rows = _read_rows(file)
-    return [_to_transaction(row, account_info) for row in rows]
+def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transaction]:
+    transactions: list[Transaction] = []
+    for row in _read_rows(file):
+        transaction = _to_transaction(row, account_info)
+        if transaction.cash_effect.amount != row.amount:
+            raise ValueError(
+                f"Amount sign mismatch in {row.type!r}, id {row.external_id}"
+            )
+        transactions.append(transaction)
+    return transactions
 
 
-def _read_rows(file) -> list[XtbRow]:
+def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
     wb = load_workbook(file, data_only=True)
     ws = wb["Cash Operations"]
     xtb_rows: list[XtbRow] = []
