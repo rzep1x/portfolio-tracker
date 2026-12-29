@@ -28,6 +28,9 @@ class Position:
             currency.
         account_realized_pnl: Profit or loss from sales, in the currency of
             `account_cost_basis`.
+        account_realized_price_pnl: Part of `account_realized_pnl` that comes from
+            the price change, in the currency of `account_cost_basis`. The profit
+            or loss of each sale is converted at the rate of that sale.
 
     Raises:
         TypeError: If any field has the wrong type.
@@ -43,6 +46,7 @@ class Position:
     realized_pnl: Money
     account_cost_basis: Money
     account_realized_pnl: Money
+    account_realized_price_pnl: Money
 
     def __post_init__(self) -> None:
         # Ticker validation
@@ -89,6 +93,15 @@ class Position:
                 "must be in the same currency as account cost basis"
             )
 
+        # Account realized price PnL validation
+        if not isinstance(self.account_realized_price_pnl, Money):
+            raise TypeError("Account realized price PnL must be Money type")
+        if self.account_realized_price_pnl.currency != self.account_cost_basis.currency:
+            raise ValueError(
+                "Account realized price PnL must have same currency "
+                "as account cost basis"
+            )
+
         # Closed position validation: quantity and cost basis amount
         # must be both zero or positive
         closed = self.quantity == 0
@@ -106,7 +119,9 @@ class Position:
         `cost_basis` and `realized_pnl` come from `instrument_amount`, so they
         are in the instrument currency. `account_cost_basis` and
         `account_realized_pnl` come from `settlement_amount`, so they are in the
-        account currency.
+        account currency. `account_realized_price_pnl` is the profit or loss of
+        each sale in the instrument currency, converted at the rate of that sale
+        (`settlement_amount` / `instrument_amount`).
 
         Args:
             trades: Non-empty list of trades with one ticker, one instrument
@@ -157,6 +172,8 @@ class Position:
         account_cost_basis = Money(Decimal(0), account_currency)
         account_realized_pnl = Money(Decimal(0), account_currency)
 
+        account_realized_price_pnl = Money(Decimal(0), account_currency)
+
         # Position builder
         for trade in trades:
             if trade.side == Side.BUY:
@@ -178,11 +195,23 @@ class Position:
                     sold_cost = cost_basis * trade.quantity / quantity
                     account_sold_cost = account_cost_basis * trade.quantity / quantity
 
-                realized_pnl += trade.instrument_amount - sold_cost
+                sale_pnl = trade.instrument_amount - sold_cost
+                realized_pnl += sale_pnl
                 cost_basis -= sold_cost
 
                 account_realized_pnl += trade.settlement_amount - account_sold_cost
                 account_cost_basis -= account_sold_cost
+
+                sale_rate = (
+                    trade.settlement_amount.amount / trade.instrument_amount.amount
+                )
+
+                # Not currency_conversion: amounts converted to a base currency
+                # can share one currency and still differ, so the rate is not
+                # always 1.
+                account_realized_price_pnl += Money(
+                    sale_pnl.amount * sale_rate, account_currency
+                )
 
                 quantity -= trade.quantity
 
@@ -196,6 +225,7 @@ class Position:
             realized_pnl=realized_pnl,
             account_cost_basis=account_cost_basis,
             account_realized_pnl=account_realized_pnl,
+            account_realized_price_pnl=account_realized_price_pnl,
         )
 
     @property
@@ -261,6 +291,69 @@ class Position:
         """
         return self.market_value(current_price) - self.cost_basis
 
+    def account_unrealized_price_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the price part of the unrealized PnL in account currency.
+
+        The profit or loss from the price change is converted at `current_rate`,
+        so the effect of the rate change on that profit is included here, not in
+        `account_unrealized_currency_pnl`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            `unrealized_pnl` converted at `current_rate`. Not rounded. Negative
+            means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
+                finite, or is not 1 when both currencies are the same.
+        """
+        return self.unrealized_pnl(current_price).currency_conversion(
+            self.account_cost_basis.currency, current_rate
+        )
+
+    def account_unrealized_currency_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the exchange rate part of the unrealized PnL in account currency.
+
+        This is how much the value of `cost_basis` in account currency changed
+        since the purchases. Together with `account_unrealized_price_pnl` it adds
+        up to `account_unrealized_pnl`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            `account_unrealized_pnl` minus `account_unrealized_price_pnl`. Does not
+            depend on `current_price`, apart from Decimal rounding. Not rounded.
+            Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
+                finite, or is not 1 when both currencies are the same.
+        """
+        return self.account_unrealized_pnl(
+            current_price, current_rate
+        ) - self.account_unrealized_price_pnl(current_price, current_rate)
+
     def account_unrealized_pnl(
         self, current_price: Money, current_rate: Decimal
     ) -> Money:
@@ -290,3 +383,11 @@ class Position:
             self.account_cost_basis.currency, current_rate
         )
         return value - self.account_cost_basis
+
+    @property
+    def account_realized_currency_pnl(self) -> Money:
+        """Exchange rate part of `account_realized_pnl`, in account currency.
+
+        Negative means a loss.
+        """
+        return self.account_realized_pnl - self.account_realized_price_pnl

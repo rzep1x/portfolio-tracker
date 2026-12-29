@@ -104,6 +104,7 @@ def test_account_create():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("190.12"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     positions = {"NVDA": p}
     cash = Money(Decimal(1000), Currency.PLN)
@@ -158,6 +159,7 @@ def test_account_positions_wrong_type():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("190.12"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
     fees = Money(Decimal(0), Currency.PLN)
@@ -175,6 +177,7 @@ def test_account_positions_key_wrong_type():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("190.12"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
     fees = Money(Decimal(0), Currency.PLN)
@@ -201,6 +204,7 @@ def test_account_positions_key_does_not_match_ticker():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("190.12"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
     fees = Money(Decimal(0), Currency.PLN)
@@ -218,6 +222,7 @@ def test_account_positions_key_not_normalized():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("190.12"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     cash = Money(Decimal(1000), Currency.PLN)
     fees = Money(Decimal(0), Currency.PLN)

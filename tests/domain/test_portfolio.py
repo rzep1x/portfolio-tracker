@@ -558,10 +558,8 @@ def test_portfolio_holdings_same_ticker_different_account_currencies():
 
     h = portfolio.holdings["NVDA"]
     assert h.cost_basis == Money(Decimal(200), Currency.USD)
-    assert h.account_cost_basis_by_currency == {
-        Currency.PLN: Money(Decimal(400), Currency.PLN),
-        Currency.EUR: Money(Decimal(90), Currency.EUR),
-    }
+    assert h.positions[0].account_cost_basis == Money(Decimal(400), Currency.PLN)
+    assert h.positions[1].account_cost_basis == Money(Decimal(90), Currency.EUR)
 
 
 def test_portfolio_holdings_closed_position_is_included():
@@ -596,9 +594,7 @@ def test_portfolio_holdings_closed_position_is_included():
     h = portfolio.holdings["NVDA"]
     assert h.quantity == Decimal(0)
     assert h.realized_pnl == Money(Decimal(10), Currency.USD)
-    assert h.account_realized_pnl_by_currency == {
-        Currency.PLN: Money(Decimal(50), Currency.PLN)
-    }
+    assert h.positions[0].account_realized_pnl == Money(Decimal(50), Currency.PLN)
 
 
 # Portfolio.cash_balances tests
