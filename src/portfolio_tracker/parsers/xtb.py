@@ -21,6 +21,17 @@ from portfolio_tracker.domain.transactions import (
     Transaction,
 )
 
+_HEADER = (
+    "Type",
+    "Instrument",
+    "Ticker",
+    "Category",
+    "Time",
+    "Amount",
+    "ID",
+    "Comment",
+)
+
 
 @dataclass
 class XtbRow:
@@ -56,9 +67,10 @@ def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transact
 
     Raises:
         KeyError: If the file has no "Cash Operations" sheet.
-        ValueError: If a row has an unsupported operation type, trade comment or
-            ticker suffix, its amount has an unexpected sign, or a transaction
-            cannot be built from it.
+        ValueError: If the sheet layout is unexpected, the time of a row is not a
+            date, a row has an unsupported operation type, trade comment or ticker
+            suffix, its amount has an unexpected sign, or a transaction cannot be
+            built from it.
     """
     transactions: list[Transaction] = []
     for row in _read_rows(file):
@@ -74,16 +86,22 @@ def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transact
 def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
     """Read the data rows of the Cash Operations sheet, oldest first.
 
-    The first five rows are the header and the last one is the total. The export
-    lists the newest operation first. Subaccount transfers are skipped.
+    Row 5 holds the column names and the last row is the total. Both are checked,
+    so that a changed layout raises instead of losing an operation. The export lists
+    the newest operation first. Subaccount transfers are skipped.
 
     Raises:
-        ValueError: If the time of a row is not a date.
+        KeyError: If the file has no "Cash Operations" sheet.
+        ValueError: If the column names or the total row are not where expected, or
+            the time of a row is not a date.
     """
     wb = load_workbook(file, data_only=True)
     ws = wb["Cash Operations"]
     xtb_rows: list[XtbRow] = []
-    for row in ws.iter_rows(min_row=6, max_row=ws.max_row - 1, values_only=True):
+    rows = list(ws.iter_rows(min_row=5, values_only=True))
+    if len(rows) < 2 or rows[0][:8] != _HEADER or rows[-1][0] != "Total":
+        raise ValueError("Unexpected layout of the Cash Operations sheet")
+    for row in rows[1:-1]:
         type = str(row[0])
         if type == "Subaccount transfer":
             continue  # Moves money inside one account, no effect on it
@@ -111,7 +129,7 @@ def _trade(row: XtbRow, account_info: AccountInfo, side: Side) -> Trade:
             suffix is unknown.
     """
     _TRADE_COMMENT = re.compile(
-        r"(?:OPEN|CLOSE) BUY (?:[A-Z]\S* )?"
+        r"(?:OPEN|CLOSE) BUY (?:\S*[A-Z]\S* )?"
         r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
     )
 
