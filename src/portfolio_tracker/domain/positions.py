@@ -175,15 +175,8 @@ class Position:
                     sold_cost = cost_basis
                     account_sold_cost = account_cost_basis
                 else:
-                    sold_cost = Money(
-                        cost_basis.amount * trade.quantity / quantity,
-                        instrument_currency,
-                    )
-
-                    account_sold_cost = Money(
-                        account_cost_basis.amount * trade.quantity / quantity,
-                        account_currency,
-                    )
+                    sold_cost = cost_basis * trade.quantity / quantity
+                    account_sold_cost = account_cost_basis * trade.quantity / quantity
 
                 realized_pnl += trade.instrument_amount - sold_cost
                 cost_basis -= sold_cost
