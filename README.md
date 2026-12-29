@@ -11,9 +11,9 @@ earned on price and the part earned (or lost) on currency.
 <!-- After v1: add a link to the live demo and a screenshot here. -->
 
 > **Status:** early development. The domain layer (money, transactions,
-> positions, accounts, portfolio) is in place and covered by unit tests.
-> Next up: broker import, market data and a Streamlit dashboard — see the
-> [Roadmap](#roadmap).
+> positions, accounts, portfolio) and a parser for XTB "Cash Operations"
+> exports are in place and covered by unit tests. Next up: market data and
+> a Streamlit dashboard — see the [Roadmap](#roadmap).
 
 ## Why
 
@@ -30,8 +30,8 @@ to answer simple questions:
 
 ## Planned features (v1)
 
-- **Import** — load transaction history from XTB (CSV) for several accounts
-  at once.
+- **Import** — load transaction history from XTB (Excel export) for several
+  accounts at once.
 - **Portfolio** — positions with quantity, average cost, market value,
   allocation, price gain, currency gain, dividends and total return, in your
   base currency (e.g. PLN).
@@ -62,21 +62,23 @@ to answer simple questions:
 
 ## Architecture
 
-Target architecture — today only the domain layer exists:
+Target architecture — today only the domain layer and the XTB parser exist:
 
 ```
 UI (Streamlit, later React)  ─┐
 REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure logic)
-                                            ├─▶ Importers (XTB, more later)
+                                            ├─▶ Parsers (XTB, more later)
                                             ├─▶ Market data (prices, NBP rates)
                                             └─▶ Repositories ─▶ PostgreSQL
 ```
 
 ```
 src/portfolio_tracker/
-└── domain/            # money, transactions, positions, accounts, portfolio
+├── domain/            # money, transactions, positions, accounts, portfolio
+└── parsers/           # broker exports -> domain transactions (XTB)
 tests/
-└── domain/            # unit tests for the domain layer
+├── domain/            # unit tests for the domain layer
+└── parsers/           # unit tests for the parsers
 ```
 
 ## Tech stack
@@ -86,6 +88,7 @@ tests/
 | Language        | Python 3.14                  |                                                  |
 | Tooling         | uv, ruff, mypy (strict)      |                                                  |
 | Testing / CI    | pytest, GitHub Actions       | coverage report, integration tests on PostgreSQL |
+| Import          | openpyxl (XTB XLSX exports)  |                                                  |
 | Market data     | —                            | Stooq / yfinance (prices), NBP API (exchange rates) |
 | Data            | —                            | PostgreSQL, SQLAlchemy, Alembic, Docker          |
 | Interfaces      | —                            | Streamlit (v1); FastAPI, React + TypeScript (later) |
@@ -120,7 +123,8 @@ The order below is the general direction and may change.
 - [x] Domain model: money, transactions, positions, accounts, portfolio
 - [x] CI: linting, formatting, strict type checking, tests
 - [ ] Domain refinements: profit in account currency
-- [ ] Broker import: XTB parser and a synthetic sample file
+- [x] Broker import: XTB parser
+- [ ] Synthetic XTB sample file
 - [ ] Market data: prices and NBP exchange rates; portfolio value,
       allocation and unrealized gain
 - [ ] Dividends in base currency, converted at the NBP rate of the payout date

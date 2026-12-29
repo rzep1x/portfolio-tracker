@@ -9,6 +9,7 @@ description = "Multi-account investment portfolio tracker with currency-aware P&
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
+    "openpyxl>=3.1.5",
 ]
 
 [build-system]
@@ -20,6 +21,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-openpyxl>=3.1.5.20261223",
 ]
 
 [tool.ruff.lint]

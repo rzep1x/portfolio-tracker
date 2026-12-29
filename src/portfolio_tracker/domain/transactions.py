@@ -27,6 +27,8 @@ class CashTransactionType(StrEnum):
     TRANSFER_IN = "TRANSFER_IN"
     TRANSFER_OUT = "TRANSFER_OUT"
     FEE = "FEE"
+    INTEREST = "INTEREST"
+    INTEREST_TAX = "INTEREST_TAX"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -192,16 +194,21 @@ class CashTransaction(Transaction):
     def cash_effect(self) -> Money:
         """Amount signed by the transaction type.
 
-        Positive for DEPOSIT and TRANSFER_IN, negative for WITHDRAWAL, TRANSFER_OUT
-        and FEE.
+        Positive for DEPOSIT, TRANSFER_IN and INTEREST,
+        negative for WITHDRAWAL, TRANSFER_OUT, FEE and INTEREST_TAX.
         """
         match self.type:
-            case CashTransactionType.DEPOSIT | CashTransactionType.TRANSFER_IN:
+            case (
+                CashTransactionType.DEPOSIT
+                | CashTransactionType.TRANSFER_IN
+                | CashTransactionType.INTEREST
+            ):
                 return self.amount
             case (
                 CashTransactionType.WITHDRAWAL
                 | CashTransactionType.TRANSFER_OUT
                 | CashTransactionType.FEE
+                | CashTransactionType.INTEREST_TAX
             ):
                 return -self.amount
             case _:
