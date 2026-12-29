@@ -1717,3 +1717,422 @@ def test_position_account_unrealized_pnl_different_price_currency():
 
     with pytest.raises(ValueError):
         p.account_unrealized_pnl(price, rate)
+
+
+def test_position_account_unrealized_price_pnl_profit():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal("3.5")
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(350), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_price_pnl_loss():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(100), Currency.USD)
+    rate = Decimal("3.5")
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(-350), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_price_pnl_only_rate_changed():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.5")
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(0), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_price_pnl_same_currency():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(300), Currency.USD)
+    apnl = Money(Decimal(0), Currency.USD)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(1)
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(100), Currency.USD
+    )
+
+
+def test_position_closed_account_unrealized_price_pnl_is_zero():
+    m = Money(Decimal(0), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(0), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(0),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(4)
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(0), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_price_pnl_wrong_price_type():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    rate = Decimal(4)
+
+    with pytest.raises(TypeError):
+        p.account_unrealized_price_pnl(Decimal(200), rate)
+
+
+def test_position_account_unrealized_price_pnl_different_price_currency():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.PLN)
+    rate = Decimal(4)
+
+    with pytest.raises(ValueError):
+        p.account_unrealized_price_pnl(price, rate)
+
+
+def test_position_account_unrealized_price_pnl_wrong_rate_type():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = 4.0
+
+    with pytest.raises(TypeError):
+        p.account_unrealized_price_pnl(price, rate)
+
+
+def test_position_account_unrealized_price_pnl_rate_zero():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(0)
+
+    with pytest.raises(ValueError):
+        p.account_unrealized_price_pnl(price, rate)
+
+
+def test_position_account_unrealized_currency_pnl_profit():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal("4.5")
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(150), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_currency_pnl_loss():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal("3.5")
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-150), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_currency_pnl_only_price_changed():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(4)
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(0), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_currency_pnl_does_not_depend_on_price():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal("3.5")
+
+    other_price = Money(Decimal(50), Currency.USD)
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-150), Currency.PLN
+    )
+    assert p.account_unrealized_currency_pnl(other_price, rate) == Money(
+        Decimal(-150), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_currency_pnl_same_currency():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(300), Currency.USD)
+    apnl = Money(Decimal(0), Currency.USD)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(1)
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(0), Currency.USD
+    )
+
+
+def test_position_closed_account_unrealized_currency_pnl_is_zero():
+    m = Money(Decimal(0), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(0), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(0),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(4)
+
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(0), Currency.PLN
+    )
+
+
+def test_position_account_unrealized_currency_pnl_wrong_price_type():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    rate = Decimal(4)
+
+    with pytest.raises(TypeError):
+        p.account_unrealized_currency_pnl(Decimal(200), rate)
+
+
+def test_position_account_unrealized_currency_pnl_different_price_currency():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.PLN)
+    rate = Decimal(4)
+
+    with pytest.raises(ValueError):
+        p.account_unrealized_currency_pnl(price, rate)
+
+
+def test_position_account_unrealized_currency_pnl_wrong_rate_type():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = 4.0
+
+    with pytest.raises(TypeError):
+        p.account_unrealized_currency_pnl(price, rate)
+
+
+def test_position_account_unrealized_currency_pnl_rate_zero():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal(0)
+
+    with pytest.raises(ValueError):
+        p.account_unrealized_currency_pnl(price, rate)
+
+
+def test_position_account_unrealized_price_and_currency_pnl_sum_to_total():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(0), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(0), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+    )
+    price = Money(Decimal(200), Currency.USD)
+    rate = Decimal("3.5")
+
+    assert p.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(350), Currency.PLN
+    )
+    assert p.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-150), Currency.PLN
+    )
+    assert p.account_unrealized_pnl(price, rate) == Money(Decimal(200), Currency.PLN)

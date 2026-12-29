@@ -261,6 +261,69 @@ class Position:
         """
         return self.market_value(current_price) - self.cost_basis
 
+    def account_unrealized_price_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the price part of the unrealized PnL in account currency.
+
+        The profit or loss from the price change is converted at `current_rate`,
+        so the effect of the rate change on that profit is included here, not in
+        `account_unrealized_currency_pnl`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            `unrealized_pnl` converted at `current_rate`. Not rounded. Negative
+            means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
+                finite, or is not 1 when both currencies are the same.
+        """
+        return self.unrealized_pnl(current_price).currency_conversion(
+            self.account_cost_basis.currency, current_rate
+        )
+
+    def account_unrealized_currency_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the exchange rate part of the unrealized PnL in account currency.
+
+        This is how much the value of `cost_basis` in account currency changed
+        since the purchases. Together with `account_unrealized_price_pnl` it adds
+        up to `account_unrealized_pnl`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            `account_unrealized_pnl` minus `account_unrealized_price_pnl`. Does not
+            depend on `current_price`, apart from Decimal rounding. Not rounded.
+            Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
+                finite, or is not 1 when both currencies are the same.
+        """
+        return self.account_unrealized_pnl(
+            current_price, current_rate
+        ) - self.account_unrealized_price_pnl(current_price, current_rate)
+
     def account_unrealized_pnl(
         self, current_price: Money, current_rate: Decimal
     ) -> Money:
