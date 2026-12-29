@@ -297,28 +297,3 @@ class Position:
             self.account_cost_basis.currency, actual_rate
         )
         return value - self.account_cost_basis
-
-    def __add__(self, other: Position) -> Position:
-        """Merge two positions. Raises ValueError if tickers or currencies differ."""
-        if not isinstance(other, Position):
-            return NotImplemented
-
-        if self.ticker != other.ticker:
-            raise ValueError("Cannot sum two positions with different tickers")
-
-        if self.cost_basis.currency != other.cost_basis.currency:
-            raise ValueError(
-                f"Cannot sum {self.ticker} positions in "
-                f"{self.cost_basis.currency} and {other.cost_basis.currency}"
-            )
-
-        total_quantity = self.quantity + other.quantity
-        total_cost_basis = self.cost_basis + other.cost_basis
-        total_realized_pnl = self.realized_pnl + other.realized_pnl
-
-        return Position(
-            ticker=self.ticker,
-            quantity=total_quantity,
-            cost_basis=total_cost_basis,
-            realized_pnl=total_realized_pnl,
-        )

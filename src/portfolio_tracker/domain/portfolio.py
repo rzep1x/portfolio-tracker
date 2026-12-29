@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
+from portfolio_tracker.domain.holdings import Holding
 from portfolio_tracker.domain.money import Currency, Money, sum_by_currency
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import Transaction
@@ -24,7 +25,6 @@ class Portfolio:
         ValueError: If a key differs from the id of its account.
     """
 
-    # TODO: Implement functionality to calculate profit/loss on currency rates.
     accounts: dict[int, Account]
 
     def __post_init__(self) -> None:
@@ -100,25 +100,25 @@ class Portfolio:
         return cls(accounts=accounts)
 
     @property
-    def positions(self) -> dict[str, Position]:
-        """Positions summed across all accounts, keyed by ticker.
+    def holdings(self) -> dict[str, Holding]:
+        """Positions grouped across all accounts, keyed by ticker.
 
         Closed positions (quantity 0) are included.
 
         Raises:
-            ValueError: If the same ticker has different currencies in
+            ValueError: If the same ticker has different instrument currencies in
                 different accounts.
         """
-        positions = {}
-        # TODO(#5): assumes a ticker identifies one listing (e.g. VWCE.DE),
-        #  so it has one currency across all accounts. Replace with Instrument.
+        positions_by_ticker: defaultdict[str, list[Position]] = defaultdict(list)
+
         for account in self.accounts.values():
             for position in account.positions.values():
-                if position.ticker not in positions:
-                    positions[position.ticker] = position
-                else:
-                    positions[position.ticker] += position
-        return positions
+                positions_by_ticker[position.ticker].append(position)
+
+        return {
+            ticker: Holding(positions)
+            for ticker, positions in positions_by_ticker.items()
+        }
 
     @staticmethod
     def _convert_and_sum(
