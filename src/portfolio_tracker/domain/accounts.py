@@ -74,7 +74,8 @@ class Account:
 
     Attributes:
         info: Static data of the account.
-        positions: Positions keyed by ticker, each in its instrument currency.
+        positions: Positions keyed by ticker, each with amounts in its instrument
+            currency and in the account currency.
         cash_balance: Cash in the account currency. May be negative.
         dividends: Gross dividend payouts summed by ticker, in the account currency,
             zero or positive. Already added to `cash_balance`.
