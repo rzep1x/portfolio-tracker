@@ -10,7 +10,7 @@ from portfolio_tracker.domain.transactions import Side, Trade
 
 @dataclass(frozen=True, kw_only=True)
 class Position:
-    """Holding of one instrument, costed by the average cost method.
+    """Shares of one instrument on one account, costed by the average cost method.
 
     Cost and realized PnL are kept in two currencies: the instrument currency
     and the account currency. The account amounts use the rates of the trades,
@@ -225,11 +225,11 @@ class Position:
             return None
         return self.account_cost_basis / self.quantity
 
-    def market_value(self, actual_price: Money) -> Money:
+    def market_value(self, current_price: Money) -> Money:
         """Calculate the value of the held shares at this price.
 
         Args:
-            actual_price: Current price of one share, non-negative, in the
+            current_price: Current price of one share, non-negative, in the
                 currency of `cost_basis`.
 
         Returns:
@@ -237,24 +237,24 @@ class Position:
             Zero for a closed position.
 
         Raises:
-            TypeError: If `actual_price` is not Money.
-            ValueError: If `actual_price` is negative or in a different
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or in a different
                 currency than `cost_basis`.
         """
-        if not isinstance(actual_price, Money):
-            raise TypeError("Actual price must be Money type")
-        if actual_price.amount < 0:
-            raise ValueError("Actual price must be a non-negative number")
-        if actual_price.currency != self.cost_basis.currency:
-            raise ValueError("Actual price must be in the same currency as cost basis")
+        if not isinstance(current_price, Money):
+            raise TypeError("Current price must be Money type")
+        if current_price.amount < 0:
+            raise ValueError("Current price must be a non-negative number")
+        if current_price.currency != self.cost_basis.currency:
+            raise ValueError("Current price must be in the same currency as cost basis")
 
-        return actual_price * self.quantity
+        return current_price * self.quantity
 
-    def unrealized_pnl(self, actual_price: Money) -> Money:
+    def unrealized_pnl(self, current_price: Money) -> Money:
         """Calculate the profit or loss if the shares were sold at this price.
 
         Args:
-            actual_price: Current price of one share, non-negative, in the
+            current_price: Current price of one share, non-negative, in the
                 currency of `cost_basis`.
 
         Returns:
@@ -262,38 +262,38 @@ class Position:
             Negative means a loss.
 
         Raises:
-            TypeError: If `actual_price` is not Money.
-            ValueError: If `actual_price` is negative or in a different
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or in a different
                 currency than `cost_basis`.
         """
-        return self.market_value(actual_price) - self.cost_basis
+        return self.market_value(current_price) - self.cost_basis
 
     def account_unrealized_pnl(
-        self, actual_price: Money, actual_rate: Decimal
+        self, current_price: Money, current_rate: Decimal
     ) -> Money:
         """Calculate the unrealized profit or loss in account currency.
 
         Includes the effect of exchange rate changes since the purchases.
 
         Args:
-            actual_price: Current price of one share, non-negative, in the
+            current_price: Current price of one share, non-negative, in the
                 currency of `cost_basis`.
-            actual_rate: How many units of the account currency one unit of the
+            current_rate: How many units of the account currency one unit of the
                 instrument currency is worth now. Must be 1 when both
                 currencies are the same.
 
         Returns:
-            Market value converted at `actual_rate` minus `account_cost_basis`.
+            Market value converted at `current_rate` minus `account_cost_basis`.
             Not rounded. Negative means a loss.
 
         Raises:
-            TypeError: If `actual_price` is not Money or `actual_rate` is not
+            TypeError: If `current_price` is not Money or `current_rate` is not
                 Decimal.
-            ValueError: If `actual_price` is negative or in a different
-                currency than `cost_basis`, or `actual_rate` is not positive and
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
                 finite, or is not 1 when both currencies are the same.
         """
-        value = self.market_value(actual_price).currency_conversion(
-            self.account_cost_basis.currency, actual_rate
+        value = self.market_value(current_price).currency_conversion(
+            self.account_cost_basis.currency, current_rate
         )
         return value - self.account_cost_basis
