@@ -280,6 +280,98 @@ def test_read_rows_missing_sheet():
         _read_rows(broken_file)
 
 
+def test_read_rows_without_total_row():
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 10, 15),
+        500,
+        "1001",
+        "Deposit comment",
+    ]
+    workbook = load_workbook(_export(row))
+    workbook.active.delete_rows(7)
+    broken_file = BytesIO()
+    workbook.save(broken_file)
+    broken_file.seek(0)
+
+    assert len(_read_rows(_export(row))) == 1
+    with pytest.raises(ValueError, match="Unexpected layout"):
+        _read_rows(broken_file)
+
+
+def test_read_rows_header_one_row_shorter():
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 10, 15),
+        500,
+        "1001",
+        "Deposit comment",
+    ]
+    workbook = load_workbook(_export(row))
+    workbook.active.delete_rows(1)
+    broken_file = BytesIO()
+    workbook.save(broken_file)
+    broken_file.seek(0)
+
+    assert len(_read_rows(_export(row))) == 1
+    with pytest.raises(ValueError, match="Unexpected layout"):
+        _read_rows(broken_file)
+
+
+def test_read_rows_header_one_row_longer():
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 10, 15),
+        500,
+        "1001",
+        "Deposit comment",
+    ]
+    workbook = load_workbook(_export(row))
+    workbook.active.insert_rows(1)
+    broken_file = BytesIO()
+    workbook.save(broken_file)
+    broken_file.seek(0)
+
+    assert len(_read_rows(_export(row))) == 1
+    with pytest.raises(ValueError, match="Unexpected layout"):
+        _read_rows(broken_file)
+
+
+def test_read_rows_swapped_columns():
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 10, 15),
+        500,
+        "1001",
+        "Deposit comment",
+    ]
+    workbook = load_workbook(_export(row))
+    workbook.active["F5"] = "ID"
+    workbook.active["G5"] = "Amount"
+    broken_file = BytesIO()
+    workbook.save(broken_file)
+    broken_file.seek(0)
+
+    assert len(_read_rows(_export(row))) == 1
+    with pytest.raises(ValueError, match="Unexpected layout"):
+        _read_rows(broken_file)
+
+
+def test_read_rows_empty_sheet():
+    workbook = Workbook()
+    workbook.active.title = "Cash Operations"
+    file = BytesIO()
+    workbook.save(file)
+    file.seek(0)
+
+    with pytest.raises(ValueError, match="Unexpected layout"):
+        _read_rows(file)
+
+
 def test_read_rows_time_is_text():
     first = [
         "Deposit",
@@ -548,6 +640,23 @@ def test_trade_sell_ticker_in_comment():
     assert trade.settlement_amount == Money(Decimal("87.65"), Currency.PLN)
 
 
+def test_trade_ticker_in_comment_starts_with_digit():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = XtbRow(
+        type="Stock purchase",
+        ticker="11B.PL",
+        time=datetime(2026, 3, 4, 10, 15, 30, tzinfo=UTC),
+        amount=Decimal("-1000"),
+        external_id="1001",
+        comment="OPEN BUY 11B.PL 2 @ 500",
+    )
+
+    trade = _trade(row, account_info, Side.BUY)
+
+    assert trade.ticker == "11B.PL"
+    assert trade.quantity == Decimal("2")
+
+
 def test_trade_instrument_amount_is_exact():
     account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
     # In float arithmetic 1.1 * 1.1 is 1.2100000000000002
@@ -564,6 +673,23 @@ def test_trade_instrument_amount_is_exact():
 
     assert trade.quantity == Decimal("1.1")
     assert trade.instrument_amount == Money(Decimal("1.21"), Currency.USD)
+
+
+def test_trade_fractional_quantity_is_not_rounded():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = XtbRow(
+        type="Stock purchase",
+        ticker="AAA.US",
+        time=datetime(2026, 3, 4, 10, 15, 30, tzinfo=UTC),
+        amount=Decimal("-5.22"),
+        external_id="1001",
+        comment="OPEN BUY 0.1234 @ 10.57",
+    )
+
+    trade = _trade(row, account_info, Side.BUY)
+
+    assert trade.quantity == Decimal("0.1234")
+    assert trade.instrument_amount == Money(Decimal("1.304338"), Currency.USD)
 
 
 def test_trade_us_ticker_is_usd():
