@@ -21,6 +21,13 @@ from portfolio_tracker.domain.transactions import (
     Transaction,
 )
 
+_TRADE_COMMENT = re.compile(
+    r"(?:OPEN|CLOSE) BUY (?:\S*[A-Z]\S* )?"
+    r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
+)
+
+_CURRENCY_BY_SUFFIX = {"US": Currency.USD, "DE": Currency.EUR, "PL": Currency.PLN}
+
 _HEADER = (
     "Type",
     "Instrument",
@@ -128,13 +135,6 @@ def _trade(row: XtbRow, account_info: AccountInfo, side: Side) -> Trade:
         ValueError: If the comment does not match the expected pattern or the ticker
             suffix is unknown.
     """
-    _TRADE_COMMENT = re.compile(
-        r"(?:OPEN|CLOSE) BUY (?:\S*[A-Z]\S* )?"
-        r"(?P<quantity>[\d.]+)(?:/[\d.]+)? @ (?P<price>[\d.]+)"
-    )
-
-    _CURRENCY_BY_SUFFIX = {"US": Currency.USD, "DE": Currency.EUR, "PL": Currency.PLN}
-
     comment_match = _TRADE_COMMENT.fullmatch(row.comment)
 
     if comment_match is None:
