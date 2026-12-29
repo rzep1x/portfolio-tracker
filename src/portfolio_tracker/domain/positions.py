@@ -95,10 +95,10 @@ class Position:
 
         # Account realized price PnL validation
         if not isinstance(self.account_realized_price_pnl, Money):
-            raise TypeError("Account price realized PnL must be Money type")
+            raise TypeError("Account realized price PnL must be Money type")
         if self.account_realized_price_pnl.currency != self.account_cost_basis.currency:
             raise ValueError(
-                "Account price realized PnL must have same currency "
+                "Account realized price PnL must have same currency "
                 "as account cost basis"
             )
 
@@ -119,7 +119,9 @@ class Position:
         `cost_basis` and `realized_pnl` come from `instrument_amount`, so they
         are in the instrument currency. `account_cost_basis` and
         `account_realized_pnl` come from `settlement_amount`, so they are in the
-        account currency.
+        account currency. `account_realized_price_pnl` is the profit or loss of
+        each sale in the instrument currency, converted at the rate of that sale
+        (`settlement_amount` / `instrument_amount`).
 
         Args:
             trades: Non-empty list of trades with one ticker, one instrument
@@ -208,8 +210,7 @@ class Position:
                 # can share one
                 # currency and still differ, so the rate is not always 1.
                 account_realized_price_pnl += Money(
-                    sale_pnl.amount*sale_rate,
-                    account_currency
+                    sale_pnl.amount * sale_rate, account_currency
                 )
 
                 quantity -= trade.quantity
