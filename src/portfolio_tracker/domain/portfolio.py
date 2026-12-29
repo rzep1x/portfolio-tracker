@@ -1,13 +1,12 @@
 """Portfolio of accounts and the totals computed across them."""
 
 from collections import defaultdict
-from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
-from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.money import Currency, Money, sum_by_currency
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import Transaction
 
@@ -122,17 +121,6 @@ class Portfolio:
         return positions
 
     @staticmethod
-    def _sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
-        """Sum amounts separately for each currency."""
-        result: dict[Currency, Money] = {}
-        for amount in amounts:
-            if amount.currency not in result:
-                result[amount.currency] = amount
-            else:
-                result[amount.currency] += amount
-        return result
-
-    @staticmethod
     def _convert_and_sum(
         amounts: dict[Currency, Money],
         base_currency: Currency,
@@ -173,7 +161,7 @@ class Portfolio:
     @property
     def cash_balances(self) -> dict[Currency, Money]:
         """Cash summed across all accounts, separately for each currency."""
-        return self._sum_by_currency(
+        return sum_by_currency(
             account.cash_balance for account in self.accounts.values()
         )
 
@@ -212,7 +200,7 @@ class Portfolio:
         Tax is not subtracted. Every account currency is present, with zero if its
         accounts received no dividends.
         """
-        return self._sum_by_currency(
+        return sum_by_currency(
             account.total_dividends for account in self.accounts.values()
         )
 
@@ -223,6 +211,6 @@ class Portfolio:
         Amounts are positive. Every account currency is present, with zero if no tax
         was withheld on its accounts.
         """
-        return self._sum_by_currency(
+        return sum_by_currency(
             acc.total_withholding_tax for acc in self.accounts.values()
         )
