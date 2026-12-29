@@ -50,8 +50,8 @@ to answer simple questions:
   same ticker into holdings.
 - **Profit in two currencies.** Each position keeps its cost and profit in the
   instrument currency and in the account currency. The account amounts use the
-  exchange rates of the actual trades. Holdings keep them separately for each
-  account currency.
+  exchange rates of the actual trades. Holdings only sum the instrument currency
+  amounts.
 - **Exact money arithmetic.** All amounts use `Decimal`, never `float`, and
   are not rounded during calculations — only for display.
 - **No silent currency mixing.** Adding or comparing amounts in different
