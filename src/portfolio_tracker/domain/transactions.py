@@ -30,6 +30,7 @@ class CashTransactionType(StrEnum):
     INTEREST = "INTEREST"
     INTEREST_TAX = "INTEREST_TAX"
 
+
 @dataclass(frozen=True, kw_only=True)
 class Transaction(ABC):
     """Base class for every operation that changes an account.
@@ -198,9 +199,9 @@ class CashTransaction(Transaction):
         """
         match self.type:
             case (
-            CashTransactionType.DEPOSIT
-            | CashTransactionType.TRANSFER_IN
-            | CashTransactionType.INTEREST
+                CashTransactionType.DEPOSIT
+                | CashTransactionType.TRANSFER_IN
+                | CashTransactionType.INTEREST
             ):
                 return self.amount
             case (

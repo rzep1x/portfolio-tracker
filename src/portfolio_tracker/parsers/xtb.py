@@ -86,7 +86,7 @@ def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
     for row in ws.iter_rows(min_row=6, max_row=ws.max_row - 1, values_only=True):
         type = str(row[0])
         if type == "Subaccount transfer":
-            continue # Moves money inside one account, no effect on it
+            continue  # Moves money inside one account, no effect on it
         ticker = str(row[2])
         time = row[4]
         if not isinstance(time, datetime):
@@ -156,7 +156,7 @@ def _cash_transaction(
         date=row.time,
         account_id=account_info.id,
         external_id=row.external_id,
-        amount=Money(abs(row.amount), account_info.currency)
+        amount=Money(abs(row.amount), account_info.currency),
     )
 
 
@@ -170,7 +170,7 @@ def _dividend_transaction(
         account_id=account_info.id,
         external_id=row.external_id,
         ticker=row.ticker,
-        amount=Money(abs(row.amount), account_info.currency)
+        amount=Money(abs(row.amount), account_info.currency),
     )
 
 
@@ -203,12 +203,12 @@ def _to_transaction(row: XtbRow, account_info: AccountInfo) -> Transaction:
         case "Free funds interest":
             return _cash_transaction(row, account_info, CashTransactionType.INTEREST)
         case "Free funds interest tax":
-            return _cash_transaction(row, account_info, CashTransactionType.INTEREST_TAX)
+            return _cash_transaction(
+                row, account_info, CashTransactionType.INTEREST_TAX
+            )
         case "Deposit":
             return _cash_transaction(row, account_info, CashTransactionType.DEPOSIT)
         case "Withdrawal":
             return _cash_transaction(row, account_info, CashTransactionType.WITHDRAWAL)
         case _:
             raise ValueError(f"Unsupported XTB operation type: {row.type}")
-
-
