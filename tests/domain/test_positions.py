@@ -265,7 +265,7 @@ def test_position_from_trades_different_currencies():
         settlement_amount=a2,
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="All trades must be in the same currency"):
         Position.from_trades([t1, t2])
 
 
@@ -1296,6 +1296,40 @@ def test_position_from_trades_sell_all_in_parts_account_cost_basis_is_zero():
     assert p.account_cost_basis == Money(Decimal(0), Currency.PLN)
     assert p.account_realized_pnl == Money(Decimal(200), Currency.PLN)
     assert p.account_average_cost is None
+
+
+def test_position_from_trades_account_cost_is_not_rounded():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(50), Currency.USD)
+    sa2 = Money(Decimal(200), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(3),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    sold_cost = Decimal(400) / 3
+    assert p.account_cost_basis == Money(400 - sold_cost, Currency.PLN)
+    assert p.account_realized_pnl == Money(200 - sold_cost, Currency.PLN)
 
 
 def test_position_from_trades_different_settlement_currencies():

@@ -40,7 +40,7 @@ def test_holding_is_frozen():
 
 
 def test_holding_empty_positions():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least one"):
         Holding([])
 
 
@@ -195,8 +195,12 @@ def test_holding_account_amounts_same_account_currency():
     )
     h = Holding([p1, p2])
 
-    assert h.account_cost_basis == {Currency.PLN: Money(Decimal(2500), Currency.PLN)}
-    assert h.account_realized_pnl == {Currency.PLN: Money(Decimal(90), Currency.PLN)}
+    assert h.account_cost_basis_by_currency == {
+        Currency.PLN: Money(Decimal(2500), Currency.PLN)
+    }
+    assert h.account_realized_pnl_by_currency == {
+        Currency.PLN: Money(Decimal(90), Currency.PLN)
+    }
 
 
 def test_holding_account_amounts_different_account_currencies():
@@ -219,11 +223,11 @@ def test_holding_account_amounts_different_account_currencies():
     h = Holding([p1, p2])
 
     assert h.cost_basis == Money(Decimal(200), Currency.USD)
-    assert h.account_cost_basis == {
+    assert h.account_cost_basis_by_currency == {
         Currency.PLN: Money(Decimal(400), Currency.PLN),
         Currency.EUR: Money(Decimal(90), Currency.EUR),
     }
-    assert h.account_realized_pnl == {
+    assert h.account_realized_pnl_by_currency == {
         Currency.PLN: Money(Decimal(180), Currency.PLN),
         Currency.EUR: Money(Decimal(9), Currency.EUR),
     }
@@ -251,7 +255,9 @@ def test_holding_closed_position_keeps_realized_pnl():
     assert h.quantity == Decimal(1)
     assert h.average_cost == Money(Decimal(100), Currency.USD)
     assert h.realized_pnl == Money(Decimal(40), Currency.USD)
-    assert h.account_realized_pnl == {Currency.PLN: Money(Decimal(160), Currency.PLN)}
+    assert h.account_realized_pnl_by_currency == {
+        Currency.PLN: Money(Decimal(160), Currency.PLN)
+    }
 
 
 def test_holding_all_positions_closed():
@@ -277,3 +283,9 @@ def test_holding_all_positions_closed():
     assert h.cost_basis == Money(Decimal(0), Currency.USD)
     assert h.average_cost is None
     assert h.realized_pnl == Money(Decimal(25), Currency.USD)
+    assert h.account_cost_basis_by_currency == {
+        Currency.PLN: Money(Decimal(0), Currency.PLN)
+    }
+    assert h.account_realized_pnl_by_currency == {
+        Currency.PLN: Money(Decimal(100), Currency.PLN)
+    }

@@ -528,6 +528,79 @@ def test_portfolio_holdings_does_not_change_account_positions():
     assert portfolio.accounts[2].positions["NVDA"].quantity == Decimal(1)
 
 
+def test_portfolio_holdings_same_ticker_different_account_currencies():
+    info1 = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    info2 = AccountInfo(2, "Euro", Broker.XTB, Currency.EUR)
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    sa2 = Money(Decimal(90), Currency.EUR)
+    t1 = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=sa2,
+    )
+
+    portfolio = Portfolio.from_transactions([info1, info2], [t1, t2])
+
+    h = portfolio.holdings["NVDA"]
+    assert h.cost_basis == Money(Decimal(200), Currency.USD)
+    assert h.account_cost_basis_by_currency == {
+        Currency.PLN: Money(Decimal(400), Currency.PLN),
+        Currency.EUR: Money(Decimal(90), Currency.EUR),
+    }
+
+
+def test_portfolio_holdings_closed_position_is_included():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(110), Currency.USD)
+    sa2 = Money(Decimal(450), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    portfolio = Portfolio.from_transactions([info], [t1, t2])
+
+    h = portfolio.holdings["NVDA"]
+    assert h.quantity == Decimal(0)
+    assert h.realized_pnl == Money(Decimal(10), Currency.USD)
+    assert h.account_realized_pnl_by_currency == {
+        Currency.PLN: Money(Decimal(50), Currency.PLN)
+    }
+
+
 # Portfolio.cash_balances tests
 
 

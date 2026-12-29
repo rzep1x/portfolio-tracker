@@ -565,6 +565,42 @@ def test_account_from_transactions_buy_creates_position():
     assert acc.positions["NVDA"].cost_basis == Money(Decimal("190.12"), Currency.USD)
 
 
+def test_account_from_transactions_position_account_amounts():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    a1 = Money(Decimal(200), Currency.USD)
+    sa1 = Money(Decimal(800), Currency.PLN)
+    a2 = Money(Decimal(150), Currency.USD)
+    sa2 = Money(Decimal(525), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    acc = Account.from_transactions(info, [t1, t2])
+
+    p = acc.positions["NVDA"]
+    assert p.cost_basis == Money(Decimal(100), Currency.USD)
+    assert p.realized_pnl == Money(Decimal(50), Currency.USD)
+    assert p.account_cost_basis == Money(Decimal(400), Currency.PLN)
+    assert p.account_realized_pnl == Money(Decimal(125), Currency.PLN)
+
+
 def test_account_from_transactions_sell_increases_cash():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
     date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
