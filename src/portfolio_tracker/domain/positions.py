@@ -43,6 +43,7 @@ class Position:
     realized_pnl: Money
     account_cost_basis: Money
     account_realized_pnl: Money
+    account_realized_price_pnl: Money
 
     def __post_init__(self) -> None:
         # Ticker validation
@@ -87,6 +88,15 @@ class Position:
             raise ValueError(
                 "Account realized PnL "
                 "must be in the same currency as account cost basis"
+            )
+
+        # Account realized price PnL validation
+        if not isinstance(self.account_realized_price_pnl, Money):
+            raise TypeError("Account price realized PnL must be Money type")
+        if self.account_realized_price_pnl.currency != self.account_cost_basis.currency:
+            raise ValueError(
+                "Account price realized PnL must have same currency "
+                "as account cost basis"
             )
 
         # Closed position validation: quantity and cost basis amount
@@ -157,6 +167,8 @@ class Position:
         account_cost_basis = Money(Decimal(0), account_currency)
         account_realized_pnl = Money(Decimal(0), account_currency)
 
+        account_realized_price_pnl = Money(Decimal(0), account_currency)
+
         # Position builder
         for trade in trades:
             if trade.side == Side.BUY:
@@ -178,11 +190,19 @@ class Position:
                     sold_cost = cost_basis * trade.quantity / quantity
                     account_sold_cost = account_cost_basis * trade.quantity / quantity
 
-                realized_pnl += trade.instrument_amount - sold_cost
+                sale_pnl = trade.instrument_amount - sold_cost
+                realized_pnl += sale_pnl
                 cost_basis -= sold_cost
 
                 account_realized_pnl += trade.settlement_amount - account_sold_cost
                 account_cost_basis -= account_sold_cost
+
+                sale_rate = (
+                    trade.settlement_amount.amount / trade.instrument_amount.amount
+                )
+                account_realized_price_pnl += sale_pnl.currency_conversion(
+                    account_cost_basis.currency, sale_rate
+                )
 
                 quantity -= trade.quantity
 
@@ -196,6 +216,7 @@ class Position:
             realized_pnl=realized_pnl,
             account_cost_basis=account_cost_basis,
             account_realized_pnl=account_realized_pnl,
+            account_realized_price_pnl=account_realized_price_pnl,
         )
 
     @property
@@ -353,3 +374,11 @@ class Position:
             self.account_cost_basis.currency, current_rate
         )
         return value - self.account_cost_basis
+
+    @property
+    def account_realized_currency_pnl(self) -> Money:
+        """Exchange rate part of `account_realized_pnl`, in account currency.
+
+        Negative means a loss.
+        """
+        return self.account_realized_pnl - self.account_realized_price_pnl

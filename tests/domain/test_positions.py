@@ -18,6 +18,7 @@ def test_position_create():
         realized_pnl=Money(Decimal(0), Currency.USD),
         account_cost_basis=Money(Decimal("192.16"), Currency.USD),
         account_realized_pnl=Money(Decimal(0), Currency.USD),
+        account_realized_price_pnl=Money(Decimal(0), Currency.USD),
     )
     assert p.ticker == "NVDA"
     assert p.quantity == Decimal("0.4762")
@@ -37,6 +38,7 @@ def test_position_ticker_is_normalized():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.ticker == "NVDA"
@@ -53,6 +55,7 @@ def test_position_wrong_ticker_type():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -67,6 +70,7 @@ def test_position_wrong_quantity_type():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -81,6 +85,7 @@ def test_position_negative_quantity():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -93,6 +98,7 @@ def test_position_wrong_cost_basis_type():
             realized_pnl=Money(Decimal(0), Currency.USD),
             account_cost_basis=Money(Decimal("192.16"), Currency.USD),
             account_realized_pnl=Money(Decimal(0), Currency.USD),
+            account_realized_price_pnl=Money(Decimal(0), Currency.USD),
         )
 
 
@@ -107,6 +113,7 @@ def test_position_cost_basis_is_zero():
             realized_pnl=pnl,
             account_cost_basis=Money(Decimal("192.16"), Currency.USD),
             account_realized_pnl=Money(Decimal(0), Currency.USD),
+            account_realized_price_pnl=Money(Decimal(0), Currency.USD),
         )
 
 
@@ -121,6 +128,7 @@ def test_position_cost_basis_is_negative():
             realized_pnl=pnl,
             account_cost_basis=Money(Decimal("192.16"), Currency.USD),
             account_realized_pnl=Money(Decimal(0), Currency.USD),
+            account_realized_price_pnl=Money(Decimal(0), Currency.USD),
         )
 
 
@@ -134,6 +142,7 @@ def test_position_is_frozen():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     with pytest.raises(FrozenInstanceError):
@@ -150,6 +159,7 @@ def test_position_average_cost():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.average_cost == Money(Decimal(150), Currency.USD)
@@ -280,6 +290,7 @@ def test_position_empty_ticker():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -294,6 +305,7 @@ def test_position_whitespace_ticker():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -307,6 +319,7 @@ def test_position_realized_pnl_can_be_negative():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.realized_pnl == pnl
@@ -322,6 +335,7 @@ def test_position_wrong_realized_pnl_type():
             realized_pnl=Decimal(50),
             account_cost_basis=m,
             account_realized_pnl=Money(Decimal(0), Currency.USD),
+            account_realized_price_pnl=Money(Decimal(0), Currency.USD),
         )
 
 
@@ -336,6 +350,7 @@ def test_position_realized_pnl_different_currency():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=Money(Decimal(0), Currency.USD),
+            account_realized_price_pnl=Money(Decimal(0), Currency.USD),
         )
 
 
@@ -693,6 +708,7 @@ def test_position_closed_create():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.quantity == Decimal(0)
@@ -710,6 +726,7 @@ def test_position_quantity_zero_with_positive_cost_basis():
             realized_pnl=pnl,
             account_cost_basis=Money(Decimal(0), Currency.USD),
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -723,6 +740,7 @@ def test_position_closed_average_cost_is_none():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.average_cost is None
@@ -738,6 +756,7 @@ def test_position_closed_keeps_realized_pnl():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     assert p.realized_pnl == pnl
@@ -874,6 +893,7 @@ def test_position_quantity_nan():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -888,6 +908,7 @@ def test_position_quantity_infinite():
             realized_pnl=pnl,
             account_cost_basis=m,
             account_realized_pnl=pnl,
+            account_realized_price_pnl=pnl,
         )
 
 
@@ -901,6 +922,7 @@ def test_position_unrealized_pnl_profit():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(200), Currency.USD)
 
@@ -917,6 +939,7 @@ def test_position_unrealized_pnl_loss():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(100), Currency.USD)
 
@@ -933,6 +956,7 @@ def test_position_unrealized_pnl_price_equal_to_average_cost():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(150), Currency.USD)
 
@@ -949,6 +973,7 @@ def test_position_unrealized_pnl_price_zero():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(0), Currency.USD)
 
@@ -965,6 +990,7 @@ def test_position_unrealized_pnl_fractional_quantity():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(400), Currency.USD)
 
@@ -981,6 +1007,7 @@ def test_position_closed_unrealized_pnl_is_zero():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(200), Currency.USD)
 
@@ -997,6 +1024,7 @@ def test_position_unrealized_pnl_wrong_price_type():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
 
     with pytest.raises(TypeError):
@@ -1013,6 +1041,7 @@ def test_position_unrealized_pnl_negative_price():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(-200), Currency.USD)
 
@@ -1030,6 +1059,7 @@ def test_position_unrealized_pnl_different_currency():
         realized_pnl=pnl,
         account_cost_basis=m,
         account_realized_pnl=pnl,
+        account_realized_price_pnl=pnl,
     )
     price = Money(Decimal(200), Currency.PLN)
 
@@ -1049,6 +1079,7 @@ def test_position_create_account_currency_different_than_instrument():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
 
     assert p.cost_basis == m
@@ -1069,6 +1100,7 @@ def test_position_wrong_account_cost_basis_type():
             realized_pnl=pnl,
             account_cost_basis=Decimal(1200),
             account_realized_pnl=apnl,
+            account_realized_price_pnl=apnl,
         )
 
 
@@ -1085,6 +1117,7 @@ def test_position_account_cost_basis_is_negative():
             realized_pnl=pnl,
             account_cost_basis=am,
             account_realized_pnl=apnl,
+            account_realized_price_pnl=apnl,
         )
 
 
@@ -1101,6 +1134,7 @@ def test_position_account_cost_basis_is_zero():
             realized_pnl=pnl,
             account_cost_basis=am,
             account_realized_pnl=apnl,
+            account_realized_price_pnl=apnl,
         )
 
 
@@ -1117,6 +1151,7 @@ def test_position_quantity_zero_with_positive_account_cost_basis():
             realized_pnl=pnl,
             account_cost_basis=am,
             account_realized_pnl=apnl,
+            account_realized_price_pnl=apnl,
         )
 
 
@@ -1132,6 +1167,7 @@ def test_position_wrong_account_realized_pnl_type():
             realized_pnl=pnl,
             account_cost_basis=am,
             account_realized_pnl=Decimal(50),
+            account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
         )
 
 
@@ -1148,6 +1184,7 @@ def test_position_account_realized_pnl_different_currency():
             realized_pnl=pnl,
             account_cost_basis=am,
             account_realized_pnl=apnl,
+            account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
         )
 
 
@@ -1374,6 +1411,7 @@ def test_position_account_average_cost():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
 
     assert p.account_average_cost == Money(Decimal(600), Currency.PLN)
@@ -1391,6 +1429,7 @@ def test_position_closed_account_average_cost_is_none():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
 
     assert p.account_average_cost is None
@@ -1408,6 +1447,7 @@ def test_position_market_value():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
 
@@ -1426,6 +1466,7 @@ def test_position_market_value_fractional_quantity():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(301), Currency.USD)
 
@@ -1444,6 +1485,7 @@ def test_position_market_value_price_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(0), Currency.USD)
 
@@ -1462,6 +1504,7 @@ def test_position_closed_market_value_is_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
 
@@ -1480,6 +1523,7 @@ def test_position_market_value_wrong_price_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
 
     with pytest.raises(TypeError):
@@ -1498,6 +1542,7 @@ def test_position_market_value_negative_price():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(-200), Currency.USD)
 
@@ -1517,6 +1562,7 @@ def test_position_market_value_different_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.PLN)
 
@@ -1536,6 +1582,7 @@ def test_position_account_unrealized_pnl_profit():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -1555,6 +1602,7 @@ def test_position_account_unrealized_pnl_loss():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(100), Currency.USD)
     rate = Decimal(4)
@@ -1574,6 +1622,7 @@ def test_position_account_unrealized_pnl_only_rate_changed():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(150), Currency.USD)
     rate = Decimal("3.5")
@@ -1594,6 +1643,7 @@ def test_position_account_unrealized_pnl_same_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(1)
@@ -1613,6 +1663,7 @@ def test_position_closed_account_unrealized_pnl_is_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -1632,6 +1683,7 @@ def test_position_account_unrealized_pnl_same_currency_rate_not_one():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -1652,6 +1704,7 @@ def test_position_account_unrealized_pnl_wrong_rate_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = 4.0
@@ -1672,6 +1725,7 @@ def test_position_account_unrealized_pnl_rate_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(0)
@@ -1692,6 +1746,7 @@ def test_position_account_unrealized_pnl_wrong_price_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     rate = Decimal(4)
 
@@ -1711,6 +1766,7 @@ def test_position_account_unrealized_pnl_different_price_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.PLN)
     rate = Decimal(4)
@@ -1731,6 +1787,7 @@ def test_position_account_unrealized_price_pnl_profit():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal("3.5")
@@ -1752,6 +1809,7 @@ def test_position_account_unrealized_price_pnl_loss():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(100), Currency.USD)
     rate = Decimal("3.5")
@@ -1773,6 +1831,7 @@ def test_position_account_unrealized_price_pnl_only_rate_changed():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(150), Currency.USD)
     rate = Decimal("3.5")
@@ -1794,6 +1853,7 @@ def test_position_account_unrealized_price_pnl_same_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(1)
@@ -1815,6 +1875,7 @@ def test_position_closed_account_unrealized_price_pnl_is_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -1836,6 +1897,7 @@ def test_position_account_unrealized_price_pnl_wrong_price_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     rate = Decimal(4)
 
@@ -1855,6 +1917,7 @@ def test_position_account_unrealized_price_pnl_different_price_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.PLN)
     rate = Decimal(4)
@@ -1875,6 +1938,7 @@ def test_position_account_unrealized_price_pnl_wrong_rate_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = 4.0
@@ -1895,6 +1959,7 @@ def test_position_account_unrealized_price_pnl_rate_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(0)
@@ -1915,6 +1980,7 @@ def test_position_account_unrealized_currency_pnl_profit():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal("4.5")
@@ -1936,6 +2002,7 @@ def test_position_account_unrealized_currency_pnl_loss():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal("3.5")
@@ -1957,6 +2024,7 @@ def test_position_account_unrealized_currency_pnl_only_price_changed():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -1978,6 +2046,7 @@ def test_position_account_unrealized_currency_pnl_does_not_depend_on_price():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal("3.5")
@@ -2004,6 +2073,7 @@ def test_position_account_unrealized_currency_pnl_same_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(1)
@@ -2025,6 +2095,7 @@ def test_position_closed_account_unrealized_currency_pnl_is_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(4)
@@ -2046,6 +2117,7 @@ def test_position_account_unrealized_currency_pnl_wrong_price_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     rate = Decimal(4)
 
@@ -2065,6 +2137,7 @@ def test_position_account_unrealized_currency_pnl_different_price_currency():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.PLN)
     rate = Decimal(4)
@@ -2085,6 +2158,7 @@ def test_position_account_unrealized_currency_pnl_wrong_rate_type():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = 4.0
@@ -2105,6 +2179,7 @@ def test_position_account_unrealized_currency_pnl_rate_zero():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal(0)
@@ -2125,6 +2200,7 @@ def test_position_account_unrealized_price_and_currency_pnl_sum_to_total():
         realized_pnl=pnl,
         account_cost_basis=am,
         account_realized_pnl=apnl,
+        account_realized_price_pnl=apnl,
     )
     price = Money(Decimal(200), Currency.USD)
     rate = Decimal("3.5")
@@ -2136,3 +2212,376 @@ def test_position_account_unrealized_price_and_currency_pnl_sum_to_total():
         Decimal(-150), Currency.PLN
     )
     assert p.account_unrealized_pnl(price, rate) == Money(Decimal(200), Currency.PLN)
+
+
+def test_position_account_realized_currency_pnl():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(50), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(125), Currency.PLN)
+    price_pnl = Money(Decimal(175), Currency.PLN)
+    p = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=m,
+        realized_pnl=pnl,
+        account_cost_basis=am,
+        account_realized_pnl=apnl,
+        account_realized_price_pnl=price_pnl,
+    )
+
+    assert p.account_realized_price_pnl == price_pnl
+    assert p.account_realized_currency_pnl == Money(Decimal(-50), Currency.PLN)
+
+
+def test_position_wrong_account_realized_price_pnl_type():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(50), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(125), Currency.PLN)
+    with pytest.raises(TypeError, match="Account price realized PnL"):
+        Position(
+            ticker="NVDA",
+            quantity=Decimal(2),
+            cost_basis=m,
+            realized_pnl=pnl,
+            account_cost_basis=am,
+            account_realized_pnl=apnl,
+            account_realized_price_pnl=Decimal(175),
+        )
+
+
+def test_position_account_realized_price_pnl_different_currency():
+    m = Money(Decimal(300), Currency.USD)
+    pnl = Money(Decimal(50), Currency.USD)
+    am = Money(Decimal(1200), Currency.PLN)
+    apnl = Money(Decimal(125), Currency.PLN)
+    price_pnl = Money(Decimal(175), Currency.USD)
+    with pytest.raises(ValueError, match="Account price realized PnL"):
+        Position(
+            ticker="NVDA",
+            quantity=Decimal(2),
+            cost_basis=m,
+            realized_pnl=pnl,
+            account_cost_basis=am,
+            account_realized_pnl=apnl,
+            account_realized_price_pnl=price_pnl,
+        )
+
+
+def test_position_from_trades_only_buys_realized_price_and_currency_pnl_are_zero():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+
+    p = Position.from_trades([t1])
+
+    assert p.account_realized_pnl == Money(Decimal(0), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(0), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(0), Currency.PLN)
+
+
+def test_position_from_trades_sell_only_price_changed():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(150), Currency.USD)
+    sa2 = Money(Decimal(600), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(200), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(200), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(0), Currency.PLN)
+
+
+def test_position_from_trades_sell_only_rate_changed():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(100), Currency.USD)
+    sa2 = Money(Decimal(350), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(-50), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(0), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(-50), Currency.PLN)
+
+
+def test_position_from_trades_sell_price_profit_and_currency_loss():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(420), Currency.PLN)
+    a2 = Money(Decimal(110), Currency.USD)
+    sa2 = Money(Decimal(396), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(-24), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(36), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(-60), Currency.PLN)
+
+
+def test_position_from_trades_sell_price_loss_and_currency_profit():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(350), Currency.PLN)
+    a2 = Money(Decimal(90), Currency.USD)
+    sa2 = Money(Decimal(405), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(55), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(-45), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(100), Currency.PLN)
+
+
+def test_position_from_trades_sell_part_realized_price_and_currency_pnl():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(400), Currency.USD)
+    sa1 = Money(Decimal(1600), Currency.PLN)
+    a2 = Money(Decimal(150), Currency.USD)
+    sa2 = Money(Decimal(525), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(4),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(125), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(175), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(-50), Currency.PLN)
+
+
+def test_position_from_trades_two_sells_use_rate_of_each_sale():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(200), Currency.USD)
+    sa1 = Money(Decimal(800), Currency.PLN)
+    a2 = Money(Decimal(150), Currency.USD)
+    sa2 = Money(Decimal(600), Currency.PLN)
+    a3 = Money(Decimal(120), Currency.USD)
+    sa3 = Money(Decimal(360), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+    t3 = Trade(
+        date=date3,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a3,
+        settlement_amount=sa3,
+    )
+
+    p = Position.from_trades([t1, t2, t3])
+
+    assert p.account_realized_pnl == Money(Decimal(160), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(260), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(-100), Currency.PLN)
+
+
+def test_position_from_trades_sell_after_buys_with_different_rates():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(200), Currency.USD)
+    sa2 = Money(Decimal(700), Currency.PLN)
+    a3 = Money(Decimal(200), Currency.USD)
+    sa3 = Money(Decimal(800), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+    t3 = Trade(
+        date=date3,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a3,
+        settlement_amount=sa3,
+    )
+
+    p = Position.from_trades([t1, t2, t3])
+
+    assert p.account_realized_pnl == Money(Decimal(250), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(200), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(50), Currency.PLN)
+
+
+def test_position_from_trades_sell_same_currency_realized_currency_pnl_is_zero():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(100), Currency.USD)
+    a2 = Money(Decimal(120), Currency.USD)
+    sa2 = Money(Decimal(120), Currency.USD)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(20), Currency.USD)
+    assert p.account_realized_price_pnl == Money(Decimal(20), Currency.USD)
+    assert p.account_realized_currency_pnl == Money(Decimal(0), Currency.USD)
