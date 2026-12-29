@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from portfolio_tracker.domain.money import Currency, Money, sum_by_currency
+from portfolio_tracker.domain.money import Money
 from portfolio_tracker.domain.positions import Position
 
 
@@ -11,9 +11,9 @@ from portfolio_tracker.domain.positions import Position
 class Holding:
     """Positions in one instrument viewed together across accounts.
 
-    Amounts in the instrument currency are summed to one Money. Amounts in the
-    account currency are kept separately for each currency, because accounts can
-    have different ones.
+    All amounts are in the instrument currency. Amounts in the account currency
+    are not summed here, because accounts can have different ones. They stay
+    available on each position.
 
     Attributes:
         positions: Non-empty list of positions with one ticker and one
@@ -78,16 +78,3 @@ class Holding:
         if self.quantity == Decimal(0):
             return None
         return self.cost_basis / self.quantity
-
-    @property
-    def account_cost_basis_by_currency(self) -> dict[Currency, Money]:
-        """Cost of the held shares, separately for each account currency."""
-        return sum_by_currency(p.account_cost_basis for p in self.positions)
-
-    @property
-    def account_realized_pnl_by_currency(self) -> dict[Currency, Money]:
-        """Profit or loss from sales, separately for each account currency.
-
-        Includes closed positions.
-        """
-        return sum_by_currency(p.account_realized_pnl for p in self.positions)
