@@ -2239,7 +2239,7 @@ def test_position_wrong_account_realized_price_pnl_type():
     pnl = Money(Decimal(50), Currency.USD)
     am = Money(Decimal(1200), Currency.PLN)
     apnl = Money(Decimal(125), Currency.PLN)
-    with pytest.raises(TypeError, match="Account price realized PnL"):
+    with pytest.raises(TypeError, match="Account realized price PnL"):
         Position(
             ticker="NVDA",
             quantity=Decimal(2),
@@ -2257,7 +2257,7 @@ def test_position_account_realized_price_pnl_different_currency():
     am = Money(Decimal(1200), Currency.PLN)
     apnl = Money(Decimal(125), Currency.PLN)
     price_pnl = Money(Decimal(175), Currency.USD)
-    with pytest.raises(ValueError, match="Account price realized PnL"):
+    with pytest.raises(ValueError, match="Account realized price PnL"):
         Position(
             ticker="NVDA",
             quantity=Decimal(2),
@@ -2585,3 +2585,117 @@ def test_position_from_trades_sell_same_currency_realized_currency_pnl_is_zero()
     assert p.account_realized_pnl == Money(Decimal(20), Currency.USD)
     assert p.account_realized_price_pnl == Money(Decimal(20), Currency.USD)
     assert p.account_realized_currency_pnl == Money(Decimal(0), Currency.USD)
+
+
+def test_position_from_trades_sell_same_currency_different_amounts():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(98), Currency.USD)
+    a2 = Money(Decimal(120), Currency.USD)
+    sa2 = Money(Decimal(114), Currency.USD)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal(16), Currency.USD)
+    assert p.account_realized_price_pnl == Money(Decimal(19), Currency.USD)
+    assert p.account_realized_currency_pnl == Money(Decimal(-3), Currency.USD)
+
+
+def test_position_from_trades_realized_price_pnl_is_not_rounded():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal("405.37"), Currency.PLN)
+    a2 = Money(Decimal(125), Currency.USD)
+    sa2 = Money(Decimal("456.17"), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+
+    p = Position.from_trades([t1, t2])
+
+    assert p.account_realized_pnl == Money(Decimal("50.80"), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal("91.234"), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal("-40.434"), Currency.PLN)
+
+
+def test_position_from_trades_buy_after_closing_keeps_realized_price_pnl():
+    date1 = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    date2 = datetime(2025, 11, 26, 12, 0, tzinfo=UTC)
+    date3 = datetime(2025, 11, 27, 12, 0, tzinfo=UTC)
+    acc_id = 1
+    a1 = Money(Decimal(100), Currency.USD)
+    sa1 = Money(Decimal(400), Currency.PLN)
+    a2 = Money(Decimal(150), Currency.USD)
+    sa2 = Money(Decimal(525), Currency.PLN)
+    a3 = Money(Decimal(200), Currency.USD)
+    sa3 = Money(Decimal(700), Currency.PLN)
+    t1 = Trade(
+        date=date1,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a1,
+        settlement_amount=sa1,
+    )
+    t2 = Trade(
+        date=date2,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.SELL,
+        instrument_amount=a2,
+        settlement_amount=sa2,
+    )
+    t3 = Trade(
+        date=date3,
+        account_id=acc_id,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a3,
+        settlement_amount=sa3,
+    )
+
+    p = Position.from_trades([t1, t2, t3])
+
+    assert p.account_realized_pnl == Money(Decimal(125), Currency.PLN)
+    assert p.account_realized_price_pnl == Money(Decimal(175), Currency.PLN)
+    assert p.account_realized_currency_pnl == Money(Decimal(-50), Currency.PLN)
