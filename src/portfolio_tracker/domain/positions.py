@@ -28,6 +28,9 @@ class Position:
             currency.
         account_realized_pnl: Profit or loss from sales, in the currency of
             `account_cost_basis`.
+        account_realized_price_pnl: Part of `account_realized_pnl` that comes from
+            the price change, in the currency of `account_cost_basis`. The profit
+            or loss of each sale is converted at the rate of that sale.
 
     Raises:
         TypeError: If any field has the wrong type.
@@ -200,8 +203,13 @@ class Position:
                 sale_rate = (
                     trade.settlement_amount.amount / trade.instrument_amount.amount
                 )
-                account_realized_price_pnl += sale_pnl.currency_conversion(
-                    account_cost_basis.currency, sale_rate
+
+                # Not currency_conversion: amounts converted to a base currency
+                # can share one
+                # currency and still differ, so the rate is not always 1.
+                account_realized_price_pnl += Money(
+                    sale_pnl.amount*sale_rate,
+                    account_currency
                 )
 
                 quantity -= trade.quantity
