@@ -80,12 +80,12 @@ class Holding:
         return self.cost_basis / self.quantity
 
     @property
-    def account_cost_basis(self) -> dict[Currency, Money]:
+    def account_cost_basis_by_currency(self) -> dict[Currency, Money]:
         """Cost of the held shares, separately for each account currency."""
         return sum_by_currency(p.account_cost_basis for p in self.positions)
 
     @property
-    def account_realized_pnl(self) -> dict[Currency, Money]:
+    def account_realized_pnl_by_currency(self) -> dict[Currency, Money]:
         """Profit or loss from sales, separately for each account currency.
 
         Includes closed positions.
