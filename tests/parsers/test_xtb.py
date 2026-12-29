@@ -235,7 +235,50 @@ def test_read_rows_cash_operation_with_empty_ticker():
 
     assert len(rows) == 1
     assert rows[0].type == "Deposit"
+    assert rows[0].ticker == ""
     assert rows[0].amount == Decimal("500")
+
+
+def test_read_rows_empty_type():
+    file = _export(
+        [None, None, datetime(2026, 3, 4, 10, 15), 500, "1001", "Deposit comment"]
+    )
+
+    rows = _read_rows(file)
+
+    assert len(rows) == 1
+    assert rows[0].type == ""
+
+
+def test_read_rows_empty_external_id():
+    file = _export(
+        ["Deposit", None, datetime(2026, 3, 4, 10, 15), 500, None, "Deposit comment"]
+    )
+
+    rows = _read_rows(file)
+
+    assert len(rows) == 1
+    assert rows[0].external_id == ""
+
+
+def test_read_rows_empty_comment():
+    file = _export(["Deposit", None, datetime(2026, 3, 4, 10, 15), 500, "1001", None])
+
+    rows = _read_rows(file)
+
+    assert len(rows) == 1
+    assert rows[0].comment == ""
+
+
+def test_read_rows_numeric_external_id_is_text():
+    file = _export(
+        ["Deposit", None, datetime(2026, 3, 4, 10, 15), 500, 1001, "Deposit comment"]
+    )
+
+    rows = _read_rows(file)
+
+    assert len(rows) == 1
+    assert rows[0].external_id == "1001"
 
 
 def test_read_rows_uses_cash_operations_sheet():
@@ -1778,6 +1821,137 @@ def test_parse_xtb_cash_operation_with_empty_ticker():
     assert len(transactions) == 1
     assert isinstance(transactions[0], CashTransaction)
     assert transactions[0].amount == Money(Decimal("0.37"), Currency.PLN)
+
+
+def test_parse_xtb_cash_operation_with_empty_comment():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    file = _export(["Deposit", None, datetime(2026, 3, 4, 9, 0), 100, "1001", None])
+
+    transactions = parse_xtb(file, account_info)
+
+    assert len(transactions) == 1
+    assert isinstance(transactions[0], CashTransaction)
+    assert transactions[0].amount == Money(Decimal("100"), Currency.PLN)
+
+
+def test_parse_xtb_dividend_with_empty_ticker():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Dividend",
+        "AAA.US",
+        datetime(2026, 3, 4, 9, 0),
+        4.4,
+        "1001",
+        "Dividend comment",
+    ]
+    broken = row.copy()
+    broken[1] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
+
+
+def test_parse_xtb_withholding_tax_with_empty_ticker():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Withholding tax",
+        "AAA.US",
+        datetime(2026, 3, 4, 9, 0),
+        -0.66,
+        "1001",
+        "Tax comment",
+    ]
+    broken = row.copy()
+    broken[1] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
+
+
+def test_parse_xtb_trade_with_empty_ticker():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Stock purchase",
+        "AAA.US",
+        datetime(2026, 3, 4, 9, 0),
+        -91.7,
+        "1001",
+        "OPEN BUY 2 @ 10.5",
+    ]
+    broken = row.copy()
+    broken[1] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
+
+
+def test_parse_xtb_trade_with_empty_comment():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Stock purchase",
+        "AAA.US",
+        datetime(2026, 3, 4, 9, 0),
+        -91.7,
+        "1001",
+        "OPEN BUY 2 @ 10.5",
+    ]
+    broken = row.copy()
+    broken[5] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
+
+
+def test_parse_xtb_empty_external_id():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 9, 0),
+        100,
+        "1001",
+        "Deposit comment",
+    ]
+    broken = row.copy()
+    broken[4] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
+
+
+def test_parse_xtb_empty_type():
+    account_info = AccountInfo(7, "Main", Broker.XTB, Currency.PLN)
+    row = [
+        "Deposit",
+        None,
+        datetime(2026, 3, 4, 9, 0),
+        100,
+        "1001",
+        "Deposit comment",
+    ]
+    broken = row.copy()
+    broken[0] = None
+    valid_file = _export(row)
+    broken_file = _export(broken)
+
+    assert len(parse_xtb(valid_file, account_info)) == 1
+    with pytest.raises(ValueError):
+        parse_xtb(broken_file, account_info)
 
 
 def test_parse_xtb_missing_sheet():

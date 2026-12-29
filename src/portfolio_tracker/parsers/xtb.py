@@ -90,6 +90,11 @@ def parse_xtb(file: Path | BinaryIO, account_info: AccountInfo) -> list[Transact
     return transactions
 
 
+def _text(value: object) -> str:
+    """Return a cell as text, with an empty cell as an empty string."""
+    return "" if value is None else str(value)
+
+
 def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
     """Read the data rows of the Cash Operations sheet, oldest first.
 
@@ -109,17 +114,17 @@ def _read_rows(file: Path | BinaryIO) -> list[XtbRow]:
     if len(rows) < 2 or rows[0][:8] != _HEADER or rows[-1][0] != "Total":
         raise ValueError("Unexpected layout of the Cash Operations sheet")
     for row in rows[1:-1]:
-        type = str(row[0])
+        type = _text(row[0])
         if type == "Subaccount transfer":
             continue  # Moves money inside one account, no effect on it
-        ticker = str(row[2])
+        ticker = _text(row[2])
         time = row[4]
         if not isinstance(time, datetime):
             raise ValueError("Time must be a date")
         time = time.replace(tzinfo=UTC)
         amount = Decimal(str(row[5]))
-        external_id = str(row[6])
-        comment = str(row[7])
+        external_id = _text(row[6])
+        comment = _text(row[7])
         xtb_rows.append(XtbRow(type, ticker, time, amount, external_id, comment))
     return xtb_rows[::-1]
 
