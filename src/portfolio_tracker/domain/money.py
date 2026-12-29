@@ -1,6 +1,7 @@
 """Money value object and supported currencies."""
 
 import functools
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -138,3 +139,14 @@ class Money:
     def __neg__(self) -> Money:
         """Return the same amount with the opposite sign."""
         return Money(-self.amount, self.currency)
+
+
+def sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
+    """Sum amounts separately for each currency."""
+    result: dict[Currency, Money] = {}
+    for amount in amounts:
+        if amount.currency not in result:
+            result[amount.currency] = amount
+        else:
+            result[amount.currency] += amount
+    return result

@@ -1,13 +1,13 @@
 """Portfolio of accounts and the totals computed across them."""
 
 from collections import defaultdict
-from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Self
 
 from portfolio_tracker.domain.accounts import Account, AccountInfo
-from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.holdings import Holding
+from portfolio_tracker.domain.money import Currency, Money, sum_by_currency
 from portfolio_tracker.domain.positions import Position
 from portfolio_tracker.domain.transactions import Transaction
 
@@ -25,7 +25,6 @@ class Portfolio:
         ValueError: If a key differs from the id of its account.
     """
 
-    # TODO: Implement functionality to calculate profit/loss on currency rates.
     accounts: dict[int, Account]
 
     def __post_init__(self) -> None:
@@ -101,36 +100,25 @@ class Portfolio:
         return cls(accounts=accounts)
 
     @property
-    def positions(self) -> dict[str, Position]:
-        """Positions summed across all accounts, keyed by ticker.
+    def holdings(self) -> dict[str, Holding]:
+        """Positions grouped across all accounts, keyed by ticker.
 
         Closed positions (quantity 0) are included.
 
         Raises:
-            ValueError: If the same ticker has different currencies in
+            ValueError: If the same ticker has different instrument currencies in
                 different accounts.
         """
-        positions = {}
-        # TODO(#5): assumes a ticker identifies one listing (e.g. VWCE.DE),
-        #  so it has one currency across all accounts. Replace with Instrument.
+        positions_by_ticker: defaultdict[str, list[Position]] = defaultdict(list)
+
         for account in self.accounts.values():
             for position in account.positions.values():
-                if position.ticker not in positions:
-                    positions[position.ticker] = position
-                else:
-                    positions[position.ticker] += position
-        return positions
+                positions_by_ticker[position.ticker].append(position)
 
-    @staticmethod
-    def _sum_by_currency(amounts: Iterable[Money]) -> dict[Currency, Money]:
-        """Sum amounts separately for each currency."""
-        result: dict[Currency, Money] = {}
-        for amount in amounts:
-            if amount.currency not in result:
-                result[amount.currency] = amount
-            else:
-                result[amount.currency] += amount
-        return result
+        return {
+            ticker: Holding(positions)
+            for ticker, positions in positions_by_ticker.items()
+        }
 
     @staticmethod
     def _convert_and_sum(
@@ -173,7 +161,7 @@ class Portfolio:
     @property
     def cash_balances(self) -> dict[Currency, Money]:
         """Cash summed across all accounts, separately for each currency."""
-        return self._sum_by_currency(
+        return sum_by_currency(
             account.cash_balance for account in self.accounts.values()
         )
 
@@ -212,7 +200,7 @@ class Portfolio:
         Tax is not subtracted. Every account currency is present, with zero if its
         accounts received no dividends.
         """
-        return self._sum_by_currency(
+        return sum_by_currency(
             account.total_dividends for account in self.accounts.values()
         )
 
@@ -223,6 +211,6 @@ class Portfolio:
         Amounts are positive. Every account currency is present, with zero if no tax
         was withheld on its accounts.
         """
-        return self._sum_by_currency(
+        return sum_by_currency(
             acc.total_withholding_tax for acc in self.accounts.values()
         )

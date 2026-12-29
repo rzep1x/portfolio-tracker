@@ -11,9 +11,10 @@ earned on price and the part earned (or lost) on currency.
 <!-- After v1: add a link to the live demo and a screenshot here. -->
 
 > **Status:** early development. The domain layer (money, transactions,
-> positions, accounts, portfolio) and a parser for XTB "Cash Operations"
-> exports are in place and covered by unit tests. Next up: market data and
-> a Streamlit dashboard — see the [Roadmap](#roadmap).
+> positions, accounts, holdings, portfolio) and a parser for XTB "Cash
+> Operations" exports are in place and covered by unit tests. Profit is
+> computed in both the instrument and the account currency. Next up: market
+> data and a Streamlit dashboard — see the [Roadmap](#roadmap).
 
 ## Why
 
@@ -45,7 +46,12 @@ to answer simple questions:
 - **Transactions are the single source of truth.** Positions, balances and
   the portfolio are never stored — they are recomputed from transactions.
 - **Accounts are computed separately, then combined.** Each account is
-  calculated on its own; the portfolio view aggregates finished positions.
+  calculated on its own; the portfolio view groups finished positions of the
+  same ticker into holdings.
+- **Profit in two currencies.** Each position keeps its cost and profit in the
+  instrument currency and in the account currency. The account amounts use the
+  exchange rates of the actual trades. Holdings keep them separately for each
+  account currency.
 - **Exact money arithmetic.** All amounts use `Decimal`, never `float`, and
   are not rounded during calculations — only for display.
 - **No silent currency mixing.** Adding or comparing amounts in different
@@ -74,7 +80,7 @@ REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure log
 
 ```
 src/portfolio_tracker/
-├── domain/            # money, transactions, positions, accounts, portfolio
+├── domain/            # money, transactions, positions, accounts, holdings, portfolio
 └── parsers/           # broker exports -> domain transactions (XTB)
 tests/
 ├── domain/            # unit tests for the domain layer
@@ -120,9 +126,9 @@ The order below is the general direction and may change.
 
 ### v1
 
-- [x] Domain model: money, transactions, positions, accounts, portfolio
+- [x] Domain model: money, transactions, positions, accounts, holdings, portfolio
 - [x] CI: linting, formatting, strict type checking, tests
-- [ ] Domain refinements: profit in account currency
+- [x] Domain refinements: profit in account currency
 - [x] Broker import: XTB parser
 - [ ] Synthetic XTB sample file
 - [ ] Market data: prices and NBP exchange rates; portfolio value,

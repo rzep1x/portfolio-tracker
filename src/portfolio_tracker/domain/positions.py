@@ -10,29 +10,39 @@ from portfolio_tracker.domain.transactions import Side, Trade
 
 @dataclass(frozen=True, kw_only=True)
 class Position:
-    """Holding of one instrument, costed by the average cost method.
+    """Shares of one instrument on one account, costed by the average cost method.
 
-    A closed position has zero quantity and zero cost basis, but keeps its
-    realized PnL.
+    Cost and realized PnL are kept in two currencies: the instrument currency
+    and the account currency. The account amounts use the rates of the trades,
+    so they include the effect of exchange rate changes.
+
+    A closed position has zero quantity and zero cost basis in both currencies,
+    but keeps its realized PnL.
 
     Attributes:
         ticker: Instrument symbol, stored stripped and uppercased.
         quantity: Number of shares held, zero or positive.
-        cost_basis: Total purchase cost of the held shares.
+        cost_basis: Total purchase cost of the held shares in instrument currency.
         realized_pnl: Profit or loss from sales, in the currency of `cost_basis`.
+        account_cost_basis: Total purchase cost of the held shares in account
+            currency.
+        account_realized_pnl: Profit or loss from sales, in the currency of
+            `account_cost_basis`.
 
     Raises:
         TypeError: If any field has the wrong type.
         ValueError: If `ticker` is empty, `quantity` is negative or not finite,
-            `cost_basis` is negative, only one of `quantity` and `cost_basis`
-            is zero, or `realized_pnl` is in a different currency than
-            `cost_basis`.
+            a cost basis is negative, `quantity` and both cost bases are not
+            all zero or all positive, or a realized PnL is in a different
+            currency than its cost basis.
     """
 
     ticker: str
     quantity: Decimal
     cost_basis: Money
     realized_pnl: Money
+    account_cost_basis: Money
+    account_realized_pnl: Money
 
     def __post_init__(self) -> None:
         # Ticker validation
@@ -56,13 +66,6 @@ class Position:
         if self.cost_basis.amount < 0:
             raise ValueError("Cost basis amount must be a non-negative number")
 
-        # Closed position validation: quantity and cost basis amount
-        # must be both zero or positive
-        if (self.quantity == 0) != (self.cost_basis.amount == 0):
-            raise ValueError(
-                "Quantity and cost basis must both be zero or both positive"
-            )
-
         # Realized PnL validation
         if not isinstance(self.realized_pnl, Money):
             raise TypeError("Realized PnL must be Money type")
@@ -70,24 +73,53 @@ class Position:
         if self.realized_pnl.currency != self.cost_basis.currency:
             raise ValueError("Realized PnL must be in the same currency as cost basis")
 
+        # Account cost basis validation
+        if not isinstance(self.account_cost_basis, Money):
+            raise TypeError("Account cost basis must be Money type")
+        if self.account_cost_basis.amount < 0:
+            raise ValueError("Account cost basis amount must be a non-negative number")
+
+        # Account realized PnL validation
+        if not isinstance(self.account_realized_pnl, Money):
+            raise TypeError("Account realized PnL must be Money type")
+
+        if self.account_realized_pnl.currency != self.account_cost_basis.currency:
+            raise ValueError(
+                "Account realized PnL "
+                "must be in the same currency as account cost basis"
+            )
+
+        # Closed position validation: quantity and cost basis amount
+        # must be both zero or positive
+        closed = self.quantity == 0
+        if closed != (self.cost_basis.amount == 0) or closed != (
+            self.account_cost_basis.amount == 0
+        ):
+            raise ValueError(
+                "Quantity and both cost basis must both be zero or both positive"
+            )
+
     @classmethod
     def from_trades(cls, trades: list[Trade]) -> Self:
         """Build a position by replaying trades of one instrument.
 
-        Cost basis and realized PnL come from `instrument_amount`, so they are
-        in the instrument currency.
+        `cost_basis` and `realized_pnl` come from `instrument_amount`, so they
+        are in the instrument currency. `account_cost_basis` and
+        `account_realized_pnl` come from `settlement_amount`, so they are in the
+        account currency.
 
         Args:
-            trades: Non-empty list of trades with one ticker and one
-                instrument currency. They do not have to be sorted by date, but
-                trades with identical `date` keep this order.
+            trades: Non-empty list of trades with one ticker, one instrument
+                currency and one settlement currency. They do not have to be
+                sorted by date, but trades with identical `date` keep this order.
 
         Returns:
             The position left after all trades.
 
         Raises:
-            ValueError: If `trades` is empty, tickers or instrument currencies
-                differ, or a sale exceeds the shares held at that point.
+            ValueError: If `trades` is empty, tickers, instrument currencies or
+                settlement currencies differ, or a sale exceeds the shares held
+                at that point.
         """
         # Validation
         if not trades:
@@ -101,6 +133,10 @@ class Position:
         if len(currencies) != 1:
             raise ValueError("All trades must be in the same currency")
 
+        account_currencies = {trade.settlement_amount.currency for trade in trades}
+        if len(account_currencies) != 1:
+            raise ValueError("All trades must have same settlement amount currency")
+
         # Sort by date only. Stable sort: same-date trades keep the user's order.
         # No BUY-before-SELL tie-break on purpose: a same-day SELL before BUY can be
         # real, and reordering it would silently falsify the history.
@@ -111,16 +147,22 @@ class Position:
 
         # Starting values
         quantity = Decimal(0)
-        currency = trades[0].instrument_amount.currency
-        cost_basis = Money(Decimal(0), currency)
         ticker = trades[0].ticker
-        realized_pnl = Money(Decimal(0), currency)
+
+        instrument_currency = trades[0].instrument_amount.currency
+        cost_basis = Money(Decimal(0), instrument_currency)
+        realized_pnl = Money(Decimal(0), instrument_currency)
+
+        account_currency = trades[0].settlement_amount.currency
+        account_cost_basis = Money(Decimal(0), account_currency)
+        account_realized_pnl = Money(Decimal(0), account_currency)
 
         # Position builder
         for trade in trades:
             if trade.side == Side.BUY:
                 quantity += trade.quantity
                 cost_basis += trade.instrument_amount
+                account_cost_basis += trade.settlement_amount
             elif trade.side == Side.SELL:
                 if trade.quantity > quantity:
                     raise ValueError(
@@ -131,13 +173,17 @@ class Position:
                     # Selling everything:
                     # take the whole cost to avoid rounding leftovers
                     sold_cost = cost_basis
+                    account_sold_cost = account_cost_basis
                 else:
-                    sold_cost = Money(
-                        cost_basis.amount * trade.quantity / quantity, currency
-                    )
+                    sold_cost = cost_basis * trade.quantity / quantity
+                    account_sold_cost = account_cost_basis * trade.quantity / quantity
 
                 realized_pnl += trade.instrument_amount - sold_cost
                 cost_basis -= sold_cost
+
+                account_realized_pnl += trade.settlement_amount - account_sold_cost
+                account_cost_basis -= account_sold_cost
+
                 quantity -= trade.quantity
 
             else:
@@ -148,62 +194,99 @@ class Position:
             quantity=quantity,
             cost_basis=cost_basis,
             realized_pnl=realized_pnl,
+            account_cost_basis=account_cost_basis,
+            account_realized_pnl=account_realized_pnl,
         )
 
     @property
     def average_cost(self) -> Money | None:
-        """Average cost of one share, not rounded. None for a closed position."""
+        """Average cost of one share in instrument currency, not rounded.
+
+        None for a closed position.
+        """
         if self.quantity == Decimal(0):
             return None
-        # False positive in PyCharm: the Money.__truediv__ overload returns Money here
-        # noinspection bad-return
         return self.cost_basis / self.quantity
 
-    def unrealized_pnl(self, actual_price: Money) -> Money:
-        """Calculate the profit or loss if the shares were sold at this price.
+    @property
+    def account_average_cost(self) -> Money | None:
+        """Average cost of one share in account currency, not rounded.
+
+        None for a closed position.
+        """
+        if self.quantity == Decimal(0):
+            return None
+        return self.account_cost_basis / self.quantity
+
+    def market_value(self, current_price: Money) -> Money:
+        """Calculate the value of the held shares at this price.
 
         Args:
-            actual_price: Current price of one share, non-negative, in the
+            current_price: Current price of one share, non-negative, in the
                 currency of `cost_basis`.
 
         Returns:
-            Market value minus cost basis. Negative means a loss.
+            Price times quantity, in the currency of `cost_basis`. Not rounded.
+            Zero for a closed position.
 
         Raises:
-            TypeError: If `actual_price` is not Money.
-            ValueError: If `actual_price` is negative or in a different
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or in a different
                 currency than `cost_basis`.
         """
-        if not isinstance(actual_price, Money):
-            raise TypeError("Actual price must be Money type")
-        if actual_price.amount < 0:
-            raise ValueError("Actual price must be a non-negative number")
-        if actual_price.currency != self.cost_basis.currency:
-            raise ValueError("Actual price must be in the same currency as cost basis")
+        if not isinstance(current_price, Money):
+            raise TypeError("Current price must be Money type")
+        if current_price.amount < 0:
+            raise ValueError("Current price must be a non-negative number")
+        if current_price.currency != self.cost_basis.currency:
+            raise ValueError("Current price must be in the same currency as cost basis")
 
-        return actual_price * self.quantity - self.cost_basis
+        return current_price * self.quantity
 
-    def __add__(self, other: Position) -> Position:
-        """Merge two positions. Raises ValueError if tickers or currencies differ."""
-        if not isinstance(other, Position):
-            return NotImplemented
+    def unrealized_pnl(self, current_price: Money) -> Money:
+        """Calculate the profit or loss if the shares were sold at this price.
 
-        if self.ticker != other.ticker:
-            raise ValueError("Cannot sum two positions with different tickers")
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
 
-        if self.cost_basis.currency != other.cost_basis.currency:
-            raise ValueError(
-                f"Cannot sum {self.ticker} positions in "
-                f"{self.cost_basis.currency} and {other.cost_basis.currency}"
-            )
+        Returns:
+            Market value minus cost basis, in the currency of `cost_basis`.
+            Negative means a loss.
 
-        total_quantity = self.quantity + other.quantity
-        total_cost_basis = self.cost_basis + other.cost_basis
-        total_realized_pnl = self.realized_pnl + other.realized_pnl
+        Raises:
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`.
+        """
+        return self.market_value(current_price) - self.cost_basis
 
-        return Position(
-            ticker=self.ticker,
-            quantity=total_quantity,
-            cost_basis=total_cost_basis,
-            realized_pnl=total_realized_pnl,
+    def account_unrealized_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the unrealized profit or loss in account currency.
+
+        Includes the effect of exchange rate changes since the purchases.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                currency of `cost_basis`.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            Market value converted at `current_rate` minus `account_cost_basis`.
+            Not rounded. Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If `current_price` is negative or in a different
+                currency than `cost_basis`, or `current_rate` is not positive and
+                finite, or is not 1 when both currencies are the same.
+        """
+        value = self.market_value(current_price).currency_conversion(
+            self.account_cost_basis.currency, current_rate
         )
+        return value - self.account_cost_basis
