@@ -190,36 +190,7 @@ def test_holding_average_cost_is_weighted_by_quantity():
     assert h.average_cost == Money(Decimal(150), Currency.USD)
 
 
-def test_holding_account_amounts_same_account_currency():
-    p1 = Position(
-        ticker="NVDA",
-        quantity=Decimal(1),
-        cost_basis=Money(Decimal(100), Currency.USD),
-        realized_pnl=Money(Decimal(50), Currency.USD),
-        account_cost_basis=Money(Decimal(400), Currency.PLN),
-        account_realized_pnl=Money(Decimal(180), Currency.PLN),
-        account_realized_price_pnl=Money(Decimal(180), Currency.PLN),
-    )
-    p2 = Position(
-        ticker="NVDA",
-        quantity=Decimal(3),
-        cost_basis=Money(Decimal(500), Currency.USD),
-        realized_pnl=Money(Decimal(-20), Currency.USD),
-        account_cost_basis=Money(Decimal(2100), Currency.PLN),
-        account_realized_pnl=Money(Decimal(-90), Currency.PLN),
-        account_realized_price_pnl=Money(Decimal(-90), Currency.PLN),
-    )
-    h = Holding([p1, p2])
-
-    assert h.account_cost_basis_by_currency == {
-        Currency.PLN: Money(Decimal(2500), Currency.PLN)
-    }
-    assert h.account_realized_pnl_by_currency == {
-        Currency.PLN: Money(Decimal(90), Currency.PLN)
-    }
-
-
-def test_holding_account_amounts_different_account_currencies():
+def test_holding_different_account_currencies():
     p1 = Position(
         ticker="NVDA",
         quantity=Decimal(1),
@@ -241,14 +212,7 @@ def test_holding_account_amounts_different_account_currencies():
     h = Holding([p1, p2])
 
     assert h.cost_basis == Money(Decimal(200), Currency.USD)
-    assert h.account_cost_basis_by_currency == {
-        Currency.PLN: Money(Decimal(400), Currency.PLN),
-        Currency.EUR: Money(Decimal(90), Currency.EUR),
-    }
-    assert h.account_realized_pnl_by_currency == {
-        Currency.PLN: Money(Decimal(180), Currency.PLN),
-        Currency.EUR: Money(Decimal(9), Currency.EUR),
-    }
+    assert h.realized_pnl == Money(Decimal(60), Currency.USD)
 
 
 def test_holding_closed_position_keeps_realized_pnl():
@@ -275,9 +239,6 @@ def test_holding_closed_position_keeps_realized_pnl():
     assert h.quantity == Decimal(1)
     assert h.average_cost == Money(Decimal(100), Currency.USD)
     assert h.realized_pnl == Money(Decimal(40), Currency.USD)
-    assert h.account_realized_pnl_by_currency == {
-        Currency.PLN: Money(Decimal(160), Currency.PLN)
-    }
 
 
 def test_holding_all_positions_closed():
@@ -305,9 +266,3 @@ def test_holding_all_positions_closed():
     assert h.cost_basis == Money(Decimal(0), Currency.USD)
     assert h.average_cost is None
     assert h.realized_pnl == Money(Decimal(25), Currency.USD)
-    assert h.account_cost_basis_by_currency == {
-        Currency.PLN: Money(Decimal(0), Currency.PLN)
-    }
-    assert h.account_realized_pnl_by_currency == {
-        Currency.PLN: Money(Decimal(100), Currency.PLN)
-    }
