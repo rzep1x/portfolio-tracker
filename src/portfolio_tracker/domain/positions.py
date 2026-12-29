@@ -207,8 +207,8 @@ class Position:
                 )
 
                 # Not currency_conversion: amounts converted to a base currency
-                # can share one
-                # currency and still differ, so the rate is not always 1.
+                # can share one currency and still differ, so the rate is not
+                # always 1.
                 account_realized_price_pnl += Money(
                     sale_pnl.amount * sale_rate, account_currency
                 )
