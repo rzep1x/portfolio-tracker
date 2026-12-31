@@ -13,8 +13,9 @@ earned on price and the part earned (or lost) on currency.
 > **Status:** early development. The domain layer (money, transactions,
 > positions, accounts, holdings, portfolio) and a parser for XTB "Cash
 > Operations" exports are in place and covered by unit tests. Profit is
-> computed in both the instrument and the account currency. Next up: market
-> data and a Streamlit dashboard — see the [Roadmap](#roadmap).
+> computed in both the instrument and the account currency. NBP exchange rates
+> can be fetched through the Frankfurter API. Next up: instrument prices and a
+> Streamlit dashboard — see the [Roadmap](#roadmap).
 
 ## Why
 
@@ -69,7 +70,8 @@ to answer simple questions:
 
 ## Architecture
 
-Target architecture — today only the domain layer and the XTB parser exist:
+Target architecture — today only the domain layer, the XTB parser and fetching
+of exchange rates exist:
 
 ```
 UI (Streamlit, later React)  ─┐
@@ -82,9 +84,11 @@ REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure log
 ```
 src/portfolio_tracker/
 ├── domain/            # money, transactions, positions, accounts, holdings, portfolio
+├── market_data/       # NBP exchange rates (via the Frankfurter API)
 └── parsers/           # broker exports -> domain transactions (XTB)
 tests/
 ├── domain/            # unit tests for the domain layer
+├── market_data/       # unit tests for market data, without network access
 └── parsers/           # unit tests for the parsers
 ```
 
@@ -96,7 +100,7 @@ tests/
 | Tooling         | uv, ruff, mypy (strict)      |                                                  |
 | Testing / CI    | pytest, GitHub Actions       | coverage report, integration tests on PostgreSQL |
 | Import          | openpyxl (XTB XLSX exports)  |                                                  |
-| Market data     | —                            | Stooq / yfinance (prices), NBP API (exchange rates) |
+| Market data     | requests, Frankfurter API (NBP exchange rates) | Stooq / yfinance (prices) |
 | Data            | —                            | PostgreSQL, SQLAlchemy, Alembic, Docker          |
 | Interfaces      | —                            | Streamlit (v1); FastAPI, React + TypeScript (later) |
 
@@ -132,8 +136,8 @@ The order below is the general direction and may change.
 - [x] Domain refinements: profit in account currency
 - [x] Broker import: XTB parser
 - [ ] Synthetic XTB sample file
-- [ ] Market data: prices and NBP exchange rates; portfolio value,
-      allocation and unrealized gain
+- [x] Market data: NBP exchange rates
+- [ ] Market data: prices; portfolio value, allocation and unrealized gain
 - [ ] Dividends in base currency, converted at the NBP rate of the payout date
 - [ ] Benchmark comparison
 - [ ] Streamlit dashboard, deployed as a public demo
