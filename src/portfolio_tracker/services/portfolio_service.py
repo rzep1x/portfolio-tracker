@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from portfolio_tracker.domain.accounts import AccountInfo
-from portfolio_tracker.domain.money import Currency
+from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
 from portfolio_tracker.market_data.exchange_rates import fetch_rates
 from portfolio_tracker.parsers.xtb import parse_xtb
@@ -36,8 +36,8 @@ def current_rates(
     rates = {}
     for currency in currencies:
         [rate] = fetch_rates(
-            base=currency,
-            quote=base_currency,
+            source=currency,
+            target=base_currency,
             start=date.today(),
             end=date.today(),
         ).values()
@@ -45,9 +45,7 @@ def current_rates(
     return rates
 
 
-def load_portfolio(
-    data: Iterable[tuple[AccountInfo, Path | BinaryIO]]
-) -> Portfolio:
+def load_portfolio(data: Iterable[tuple[AccountInfo, Path | BinaryIO]]) -> Portfolio:
     """Build a portfolio from XTB Excel exports.
 
     Args:
@@ -70,3 +68,22 @@ def load_portfolio(
         transactions.extend(parse_xtb(file, account_info))
         infos.append(account_info)
     return Portfolio.from_transactions(infos, transactions)
+
+
+def total_cash(portfolio: Portfolio, base_currency: Currency) -> Money:
+    """Sum cash across all accounts at the latest NBP exchange rates.
+
+    Args:
+        portfolio: Portfolio whose cash is summed.
+        base_currency: Currency of the result.
+
+    Returns:
+        Sum of all cash balances in `base_currency`. Not rounded.
+
+    Raises:
+        ValueError: If no rate is available for a currency.
+        requests.RequestException: If a request fails or the API returns an
+            error status.
+    """
+    rates = current_rates(portfolio.cash_balances, base_currency)
+    return portfolio.total_cash(base_currency, rates)
