@@ -169,6 +169,26 @@ def test_total_cash_converts_and_sums_accounts(monkeypatch):
     assert result == Money(Decimal("927"), Currency.PLN)
 
 
+def test_total_cash_in_base_currency_other_than_pln(monkeypatch):
+    today = date(2025, 1, 2)
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal("400"), Currency.PLN)
+    fees = Money(Decimal("0"), Currency.PLN)
+    portfolio = Portfolio({1: Account(info, {}, cash, {}, {}, fees)})
+    fetch = Mock(return_value={today: Decimal("0.2345")})
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+    monkeypatch.setattr(portfolio_service, "date", Mock(today=Mock(return_value=today)))
+
+    result = total_cash(portfolio, Currency.EUR)
+
+    # 400 PLN * 0.2345
+    assert result == Money(Decimal("93.8"), Currency.EUR)
+    # The mock gives the same rate for any pair, so check which one was requested
+    assert fetch.call_args_list == [
+        call(source=Currency.PLN, target=Currency.EUR, start=today, end=today)
+    ]
+
+
 def test_total_cash_of_empty_portfolio_is_zero(monkeypatch):
     monkeypatch.setattr(portfolio_service, "fetch_rates", Mock())
 
