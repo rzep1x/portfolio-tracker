@@ -10,7 +10,7 @@ from portfolio_tracker.domain.money import Currency
 
 
 def fetch_rates(
-    base: Currency, quote: Currency, start: date, end: date
+    source: Currency, target: Currency, start: date, end: date
 ) -> dict[date, Decimal]:
     """Fetch NBP exchange rates for a range of dates.
 
@@ -24,8 +24,8 @@ def fetch_rates(
     empty result.
 
     Args:
-        base: Currency to convert from.
-        quote: Currency to convert to.
+        source: Currency to convert from.
+        target: Currency to convert to.
         start: First day of the range.
         end: Last day of the range, inclusive.
 
@@ -44,8 +44,8 @@ def fetch_rates(
     response = requests.get(
         "https://api.frankfurter.dev/v2/rates",
         params={
-            "base": base,
-            "quotes": quote,
+            "base": source,
+            "quotes": target,
             "providers": "nbp",
             "from": start.isoformat(),
             "to": end.isoformat(),
