@@ -28,11 +28,12 @@ def test_parse_rates_maps_dates_to_rates():
     }
 
 
-def test_parse_rates_returns_decimal():
-    body = '[{"date":"2025-01-02","base":"USD","quote":"PLN","rate":4.1219}]'
+def test_parse_rates_whole_number_rate_is_decimal():
+    body = '[{"date":"2025-01-02","base":"USD","quote":"PLN","rate":4}]'
 
     rates = _parse_rates(body)
 
+    assert rates == {date(2025, 1, 2): Decimal("4")}
     assert isinstance(rates[date(2025, 1, 2)], Decimal)
 
 
@@ -106,6 +107,16 @@ def test_fetch_rates_start_after_end_raises_without_request(monkeypatch):
 def test_fetch_rates_error_status_raises(monkeypatch):
     response = requests.Response()
     response.status_code = 500
+    response._content = b"[]"
+    monkeypatch.setattr(requests, "get", Mock(return_value=response))
+
+    with pytest.raises(requests.HTTPError):
+        fetch_rates(Currency.USD, Currency.PLN, date(2025, 1, 2), date(2025, 1, 3))
+
+
+def test_fetch_rates_unprocessable_request_raises(monkeypatch):
+    response = requests.Response()
+    response.status_code = 422
     response._content = b"[]"
     monkeypatch.setattr(requests, "get", Mock(return_value=response))
 

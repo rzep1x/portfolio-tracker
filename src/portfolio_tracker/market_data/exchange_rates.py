@@ -19,6 +19,10 @@ def fetch_rates(
     before `start`. To get the rate for a single day, pass the same date as
     `start` and `end` and read the only value, not the key of that day.
 
+    A date in the near future is not an error: it silently gives the latest
+    published rate. The API looks back at most 14 days, so later dates give an
+    empty result.
+
     Args:
         base: Currency to convert from.
         quote: Currency to convert to.
@@ -56,5 +60,5 @@ def fetch_rates(
 
 def _parse_rates(body: str) -> dict[date, Decimal]:
     """Map dates to rates from a JSON response, keeping rates as exact Decimals."""
-    data = json.loads(body, parse_float=Decimal)
+    data = json.loads(body, parse_float=Decimal, parse_int=Decimal)
     return {date.fromisoformat(rate["date"]): rate["rate"] for rate in data}
