@@ -30,8 +30,8 @@ def fetch_rates(
         end: Last day of the range, inclusive.
 
     Returns:
-        Publication dates mapped to rates: how many units of `quote` one unit
-        of `base` is worth. Empty if no rates are available.
+        Publication dates mapped to rates: how many units of `target` one unit
+        of `source` is worth. Empty if no rates are available.
 
     Raises:
         ValueError: If `start` is after `end`.
