@@ -1,0 +1,94 @@
+"""Loading a portfolio from broker files and the exchange rates to value it."""
+
+from collections.abc import Iterable
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import BinaryIO
+
+from portfolio_tracker.domain.accounts import AccountInfo
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.portfolio import Portfolio
+from portfolio_tracker.market_data.exchange_rates import fetch_rates
+from portfolio_tracker.parsers.xtb import parse_xtb
+
+
+def current_rates(
+    currencies: Iterable[Currency], base_currency: Currency
+) -> dict[Currency, Decimal]:
+    """Fetch the latest NBP exchange rates to one currency.
+
+    Sends one request per currency.
+
+    Args:
+        currencies: Currencies to convert from.
+        base_currency: Currency to convert to.
+
+    Returns:
+        For each currency, the number of units of `base_currency` per 1 unit of
+        that currency, as expected by `Portfolio.total_cash`.
+
+    Raises:
+        ValueError: If no rate is available for a currency.
+        requests.RequestException: If a request fails or the API returns an
+            error status.
+    """
+    rates = {}
+    for currency in currencies:
+        [rate] = fetch_rates(
+            source=currency,
+            target=base_currency,
+            start=date.today(),
+            end=date.today(),
+        ).values()
+        rates[currency] = rate
+    return rates
+
+
+def load_portfolio(data: Iterable[tuple[AccountInfo, Path | BinaryIO]]) -> Portfolio:
+    """Build a portfolio from XTB Excel exports.
+
+    Args:
+        data: One pair per account: the account and its export, given as a path to
+            the XLSX file or an open binary stream. An account cannot be split
+            across several files.
+
+    Returns:
+        A portfolio with one account for every pair in `data`.
+
+    Raises:
+        OSError: If a file cannot be opened.
+        KeyError: If a file has no "Cash Operations" sheet.
+        ValueError: If the sheet layout or a row is not supported, account ids
+            repeat, or an account cannot be built from its transactions (e.g.
+            selling more than held).
+        zipfile.BadZipFile: If a file is not a valid XLSX file.
+        openpyxl.utils.exceptions.InvalidFileException: If a path has an
+            unsupported extension, e.g. `.csv`.
+        decimal.InvalidOperation: If an amount is empty or not a number.
+    """
+    transactions = []
+    infos = []
+    for account_info, file in data:
+        transactions.extend(parse_xtb(file, account_info))
+        infos.append(account_info)
+    return Portfolio.from_transactions(infos, transactions)
+
+
+def total_cash(portfolio: Portfolio, base_currency: Currency) -> Money:
+    """Sum cash across all accounts at the latest NBP exchange rates.
+
+    Args:
+        portfolio: Portfolio whose cash is summed.
+        base_currency: Currency of the result.
+
+    Returns:
+        Sum of all cash balances in `base_currency`. Not rounded.
+
+    Raises:
+        ValueError: If no rate is available for a currency.
+        requests.RequestException: If a request fails or the API returns an
+            error status.
+    """
+    rates = current_rates(portfolio.cash_balances, base_currency)
+    return portfolio.total_cash(base_currency, rates)

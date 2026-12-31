@@ -1,0 +1,209 @@
+from datetime import date, datetime
+from decimal import Decimal
+from io import BytesIO
+from unittest.mock import Mock, call
+
+import pytest
+import requests
+from openpyxl import Workbook
+
+from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
+from portfolio_tracker.domain.money import Currency, Money
+from portfolio_tracker.domain.portfolio import Portfolio
+from portfolio_tracker.services import portfolio_service
+from portfolio_tracker.services.portfolio_service import (
+    current_rates,
+    load_portfolio,
+    total_cash,
+)
+
+# No test here touches the network: fetch_rates is always replaced.
+
+
+def _export(*rows):
+    """In-memory XTB export with the given (type, time, amount, id) cash rows."""
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Cash Operations"
+    for _ in range(4):
+        worksheet.append(["Report header"])
+    worksheet.append(
+        ["Type", "Instrument", "Ticker", "Category", "Time", "Amount", "ID", "Comment"]
+        + ["Product", "Position ID"]
+    )
+    for type_, time, amount, external_id in rows:
+        worksheet.append(
+            [type_, None, None, None, time, amount, external_id, "Some comment"]
+        )
+    worksheet.append(["Total", None, None, None, None, 999.99])
+    file = BytesIO()
+    workbook.save(file)
+    file.seek(0)
+    return file
+
+
+# current_rates tests
+
+
+def test_current_rates_maps_each_currency_to_its_rate(monkeypatch):
+    fetch = Mock(
+        side_effect=[
+            {date(2025, 1, 2): Decimal("4.27")},
+            {date(2025, 1, 2): Decimal("4.12")},
+        ]
+    )
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    rates = current_rates([Currency.EUR, Currency.USD], Currency.PLN)
+
+    assert rates == {Currency.EUR: Decimal("4.27"), Currency.USD: Decimal("4.12")}
+
+
+def test_current_rates_asks_for_today_from_currency_to_base(monkeypatch):
+    today = date(2025, 1, 2)
+    fetch = Mock(return_value={today: Decimal("4.27")})
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+    monkeypatch.setattr(portfolio_service, "date", Mock(today=Mock(return_value=today)))
+
+    current_rates([Currency.EUR], Currency.PLN)
+
+    # The other direction would give a wrong total without any error
+    assert fetch.call_args_list == [
+        call(source=Currency.EUR, target=Currency.PLN, start=today, end=today)
+    ]
+
+
+def test_current_rates_without_currencies_sends_no_request(monkeypatch):
+    fetch = Mock()
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    assert current_rates([], Currency.PLN) == {}
+    fetch.assert_not_called()
+
+
+def test_current_rates_no_rate_available_raises(monkeypatch):
+    monkeypatch.setattr(portfolio_service, "fetch_rates", Mock(return_value={}))
+
+    with pytest.raises(ValueError):
+        current_rates([Currency.EUR], Currency.PLN)
+
+
+# load_portfolio tests
+
+
+def test_load_portfolio_keeps_accounts_separate():
+    pln_info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    eur_info = AccountInfo(2, "Euro", Broker.XTB, Currency.EUR)
+    pln_file = _export(["Deposit", datetime(2026, 3, 4, 10, 15), 500, "1001"])
+    eur_file = _export(["Deposit", datetime(2026, 3, 5, 10, 15), 200, "2001"])
+
+    portfolio = load_portfolio([(pln_info, pln_file), (eur_info, eur_file)])
+
+    assert set(portfolio.accounts) == {1, 2}
+    assert portfolio.accounts[1].info == pln_info
+    assert portfolio.accounts[1].cash_balance == Money(Decimal("500"), Currency.PLN)
+    assert portfolio.accounts[2].info == eur_info
+    assert portfolio.accounts[2].cash_balance == Money(Decimal("200"), Currency.EUR)
+
+
+def test_load_portfolio_from_path(tmp_path):
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    path = tmp_path / "export.xlsx"
+    path.write_bytes(
+        _export(["Deposit", datetime(2026, 3, 4, 10, 15), 500, "1001"]).getvalue()
+    )
+
+    portfolio = load_portfolio([(info, path)])
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal("500"), Currency.PLN)
+
+
+def test_load_portfolio_keeps_account_without_transactions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    portfolio = load_portfolio([(info, _export())])
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal("0"), Currency.PLN)
+
+
+def test_load_portfolio_without_data_is_empty():
+    assert load_portfolio([]) == Portfolio({})
+
+
+def test_load_portfolio_two_files_for_one_account_raises():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    first = _export(["Deposit", datetime(2025, 3, 4, 10, 15), 500, "1001"])
+    second = _export(["Deposit", datetime(2026, 3, 4, 10, 15), 200, "1002"])
+
+    with pytest.raises(ValueError, match="same id"):
+        load_portfolio([(info, first), (info, second)])
+
+
+# total_cash tests
+
+
+def test_total_cash_converts_and_sums_accounts(monkeypatch):
+    pln_info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    eur_info = AccountInfo(2, "Euro", Broker.XTB, Currency.EUR)
+    pln_cash = Money(Decimal("500"), Currency.PLN)
+    eur_cash = Money(Decimal("100"), Currency.EUR)
+    pln_fees = Money(Decimal("0"), Currency.PLN)
+    eur_fees = Money(Decimal("0"), Currency.EUR)
+    portfolio = Portfolio(
+        {
+            1: Account(pln_info, {}, pln_cash, {}, {}, pln_fees),
+            2: Account(eur_info, {}, eur_cash, {}, {}, eur_fees),
+        }
+    )
+    fetch = Mock(
+        side_effect=[
+            {date(2025, 1, 2): Decimal("1")},
+            {date(2025, 1, 2): Decimal("4.27")},
+        ]
+    )
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    result = total_cash(portfolio, Currency.PLN)
+
+    # 500 PLN + 100 EUR * 4.27
+    assert result == Money(Decimal("927"), Currency.PLN)
+
+
+def test_total_cash_in_base_currency_other_than_pln(monkeypatch):
+    today = date(2025, 1, 2)
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    cash = Money(Decimal("400"), Currency.PLN)
+    fees = Money(Decimal("0"), Currency.PLN)
+    portfolio = Portfolio({1: Account(info, {}, cash, {}, {}, fees)})
+    fetch = Mock(return_value={today: Decimal("0.2345")})
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+    monkeypatch.setattr(portfolio_service, "date", Mock(today=Mock(return_value=today)))
+
+    result = total_cash(portfolio, Currency.EUR)
+
+    # 400 PLN * 0.2345
+    assert result == Money(Decimal("93.8"), Currency.EUR)
+    # The mock gives the same rate for any pair, so check which one was requested
+    assert fetch.call_args_list == [
+        call(source=Currency.PLN, target=Currency.EUR, start=today, end=today)
+    ]
+
+
+def test_total_cash_of_empty_portfolio_is_zero(monkeypatch):
+    monkeypatch.setattr(portfolio_service, "fetch_rates", Mock())
+
+    result = total_cash(Portfolio({}), Currency.PLN)
+
+    assert result == Money(Decimal("0"), Currency.PLN)
+
+
+def test_total_cash_failed_request_raises(monkeypatch):
+    info = AccountInfo(1, "Euro", Broker.XTB, Currency.EUR)
+    cash = Money(Decimal("100"), Currency.EUR)
+    fees = Money(Decimal("0"), Currency.EUR)
+    portfolio = Portfolio({1: Account(info, {}, cash, {}, {}, fees)})
+    fetch = Mock(side_effect=requests.ConnectionError)
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    with pytest.raises(requests.ConnectionError):
+        total_cash(portfolio, Currency.PLN)

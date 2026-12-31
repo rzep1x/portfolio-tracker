@@ -14,8 +14,9 @@ earned on price and the part earned (or lost) on currency.
 > positions, accounts, holdings, portfolio) and a parser for XTB "Cash
 > Operations" exports are in place and covered by unit tests. Profit is
 > computed in both the instrument and the account currency. NBP exchange rates
-> can be fetched through the Frankfurter API. Next up: instrument prices and a
-> Streamlit dashboard — see the [Roadmap](#roadmap).
+> can be fetched through the Frankfurter API. A first service loads a
+> portfolio from XTB files and sums its cash in one currency. Next up:
+> instrument prices and a Streamlit dashboard — see the [Roadmap](#roadmap).
 
 ## Why
 
@@ -70,8 +71,8 @@ to answer simple questions:
 
 ## Architecture
 
-Target architecture — today only the domain layer, the XTB parser and fetching
-of exchange rates exist:
+Target architecture — today only the domain layer, the XTB parser, fetching of
+exchange rates and a first portfolio service exist:
 
 ```
 UI (Streamlit, later React)  ─┐
@@ -85,11 +86,13 @@ REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure log
 src/portfolio_tracker/
 ├── domain/            # money, transactions, positions, accounts, holdings, portfolio
 ├── market_data/       # NBP exchange rates (via the Frankfurter API)
-└── parsers/           # broker exports -> domain transactions (XTB)
+├── parsers/           # broker exports -> domain transactions (XTB)
+└── services/          # loads exports and rates, passes them to the domain
 tests/
 ├── domain/            # unit tests for the domain layer
 ├── market_data/       # unit tests for market data, without network access
-└── parsers/           # unit tests for the parsers
+├── parsers/           # unit tests for the parsers
+└── services/          # unit tests for the services, without network access
 ```
 
 ## Tech stack
