@@ -59,8 +59,13 @@ def load_portfolio(data: Iterable[tuple[AccountInfo, Path | BinaryIO]]) -> Portf
     Raises:
         OSError: If a file cannot be opened.
         KeyError: If a file has no "Cash Operations" sheet.
-        ValueError: If a file cannot be parsed, account ids repeat, or an account
-            cannot be built from its transactions (e.g. selling more than held).
+        ValueError: If the sheet layout or a row is not supported, account ids
+            repeat, or an account cannot be built from its transactions (e.g.
+            selling more than held).
+        zipfile.BadZipFile: If a file is not a valid XLSX file.
+        openpyxl.utils.exceptions.InvalidFileException: If a path has an
+            unsupported extension, e.g. `.csv`.
+        decimal.InvalidOperation: If an amount is empty or not a number.
     """
     transactions = []
     infos = []
