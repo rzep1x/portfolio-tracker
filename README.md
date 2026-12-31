@@ -88,6 +88,7 @@ src/portfolio_tracker/
 └── parsers/           # broker exports -> domain transactions (XTB)
 tests/
 ├── domain/            # unit tests for the domain layer
+├── market_data/       # unit tests for market data, without network access
 └── parsers/           # unit tests for the parsers
 ```
 
