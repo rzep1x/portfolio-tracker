@@ -295,3 +295,52 @@ def test_portfolio_in_base_currency_dividend_tax_and_fee():
     assert acc.fees == Money(Decimal(7), Currency.PLN)
     # 70 - 14 - 7
     assert acc.cash_balance == Money(Decimal(49), Currency.PLN)
+
+
+def test_portfolio_in_base_currency_holding_across_account_currencies():
+    info1 = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "Euros", Broker.XTB, Currency.EUR)
+    day = datetime(2025, 11, 24, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(100), Currency.USD)
+    t1 = Trade(
+        date=day,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+    t2 = Trade(
+        date=day,
+        account_id=2,
+        ticker="NVDA",
+        quantity=Decimal(1),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=Money(Decimal(90), Currency.EUR),
+    )
+    rates = {
+        Currency.USD: {date(2025, 11, 24): Decimal("4.00")},
+        Currency.EUR: {date(2025, 11, 24): Decimal("4.20")},
+    }
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    portfolio = portfolio_in_base_currency(
+        [info1, info2], [t1, t2], Currency.PLN, rates
+    )
+
+    h = portfolio.holdings["NVDA"]
+    # 100 * 4.00 + 90 * 4.20
+    assert h.account_cost_basis == Money(Decimal(778), Currency.PLN)
+    # 2 * 150 * 3.50 - 778
+    assert h.account_unrealized_pnl(price, rate) == Money(Decimal(272), Currency.PLN)
+    # (300 - 200) * 3.50
+    assert h.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(350), Currency.PLN
+    )
+    # 200 * 3.50 - 778
+    assert h.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-78), Currency.PLN
+    )

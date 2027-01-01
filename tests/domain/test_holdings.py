@@ -493,3 +493,202 @@ def test_holding_account_realized_currency_pnl_different_account_currencies():
 
     with pytest.raises(ValueError, match="different currencies"):
         _ = h.account_realized_currency_pnl
+
+
+def test_holding_account_unrealized_pnl():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=Money(Decimal(300), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(1100), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    # 3 * 150 * 3.50 - (400 + 1100)
+    assert h.account_unrealized_pnl(price, rate) == Money(Decimal(75), Currency.PLN)
+
+
+def test_holding_account_unrealized_price_pnl():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=Money(Decimal(300), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(1100), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    # (3 * 150 - (100 + 300)) * 3.50
+    assert h.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(175), Currency.PLN
+    )
+
+
+def test_holding_account_unrealized_currency_pnl():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(2),
+        cost_basis=Money(Decimal(300), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(1100), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    # (100 + 300) * 3.50 - (400 + 1100)
+    assert h.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-100), Currency.PLN
+    )
+
+
+def test_holding_account_unrealized_pnl_closed_position_adds_nothing():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(0),
+        cost_basis=Money(Decimal(0), Currency.USD),
+        realized_pnl=Money(Decimal(40), Currency.USD),
+        account_cost_basis=Money(Decimal(0), Currency.PLN),
+        account_realized_pnl=Money(Decimal(130), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(160), Currency.PLN),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    # 150 * 3.50 - 400, realized PnL of the closed position is not included
+    assert h.account_unrealized_pnl(price, rate) == Money(Decimal(125), Currency.PLN)
+    assert h.account_unrealized_price_pnl(price, rate) == Money(
+        Decimal(175), Currency.PLN
+    )
+    assert h.account_unrealized_currency_pnl(price, rate) == Money(
+        Decimal(-50), Currency.PLN
+    )
+
+
+def test_holding_account_unrealized_pnl_different_account_currencies():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(90), Currency.EUR),
+        account_realized_pnl=Money(Decimal(0), Currency.EUR),
+        account_realized_price_pnl=Money(Decimal(0), Currency.EUR),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    with pytest.raises(ValueError, match="different currencies"):
+        h.account_unrealized_pnl(price, rate)
+
+
+def test_holding_account_unrealized_price_pnl_different_account_currencies():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(90), Currency.EUR),
+        account_realized_pnl=Money(Decimal(0), Currency.EUR),
+        account_realized_price_pnl=Money(Decimal(0), Currency.EUR),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    with pytest.raises(ValueError, match="different currencies"):
+        h.account_unrealized_price_pnl(price, rate)
+
+
+def test_holding_account_unrealized_currency_pnl_different_account_currencies():
+    p1 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(400), Currency.PLN),
+        account_realized_pnl=Money(Decimal(0), Currency.PLN),
+        account_realized_price_pnl=Money(Decimal(0), Currency.PLN),
+    )
+    p2 = Position(
+        ticker="NVDA",
+        quantity=Decimal(1),
+        cost_basis=Money(Decimal(100), Currency.USD),
+        realized_pnl=Money(Decimal(0), Currency.USD),
+        account_cost_basis=Money(Decimal(90), Currency.EUR),
+        account_realized_pnl=Money(Decimal(0), Currency.EUR),
+        account_realized_price_pnl=Money(Decimal(0), Currency.EUR),
+    )
+    h = Holding([p1, p2])
+    price = Money(Decimal(150), Currency.USD)
+    rate = Decimal("3.50")
+
+    with pytest.raises(ValueError, match="different currencies"):
+        h.account_unrealized_currency_pnl(price, rate)

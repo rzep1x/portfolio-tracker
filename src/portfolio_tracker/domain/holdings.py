@@ -136,3 +136,106 @@ class Holding:
                 Decimal(0), self.positions[0].account_realized_currency_pnl.currency
             ),
         )
+
+    def account_unrealized_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the unrealized profit or loss in account currency.
+
+        Includes the effect of exchange rate changes since the purchases.
+        In a portfolio built by `portfolio_in_base_currency` the account currency
+        is the base currency, so `current_rate` is the rate of the instrument
+        currency to it, not the rate of the original account currency.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                instrument currency.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            Sum over all positions. Not rounded. Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If the positions have different account currencies,
+                `current_price` is negative or not in the instrument currency,
+                or `current_rate` is not positive and finite, or is not 1 when
+                both currencies are the same.
+        """
+        return sum(
+            (
+                p.account_unrealized_pnl(current_price, current_rate)
+                for p in self.positions
+            ),
+            start=Money(Decimal(0), self.positions[0].account_cost_basis.currency),
+        )
+
+    def account_unrealized_price_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the price part of `account_unrealized_pnl`.
+
+        The profit or loss from the price change is converted at `current_rate`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                instrument currency.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            Sum over all positions. Not rounded. Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If the positions have different account currencies,
+                `current_price` is negative or not in the instrument currency,
+                or `current_rate` is not positive and finite, or is not 1 when
+                both currencies are the same.
+        """
+        return sum(
+            (
+                p.account_unrealized_price_pnl(current_price, current_rate)
+                for p in self.positions
+            ),
+            start=Money(Decimal(0), self.positions[0].account_cost_basis.currency),
+        )
+
+    def account_unrealized_currency_pnl(
+        self, current_price: Money, current_rate: Decimal
+    ) -> Money:
+        """Calculate the exchange rate part of `account_unrealized_pnl`.
+
+        Together with `account_unrealized_price_pnl` it adds up to
+        `account_unrealized_pnl`.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                instrument currency.
+            current_rate: How many units of the account currency one unit of the
+                instrument currency is worth now. Must be 1 when both
+                currencies are the same.
+
+        Returns:
+            Sum over all positions. Not rounded. Negative means a loss.
+
+        Raises:
+            TypeError: If `current_price` is not Money or `current_rate` is not
+                Decimal.
+            ValueError: If the positions have different account currencies,
+                `current_price` is negative or not in the instrument currency,
+                or `current_rate` is not positive and finite, or is not 1 when
+                both currencies are the same.
+        """
+        return sum(
+            (
+                p.account_unrealized_currency_pnl(current_price, current_rate)
+                for p in self.positions
+            ),
+            start=Money(Decimal(0), self.positions[0].account_cost_basis.currency),
+        )
