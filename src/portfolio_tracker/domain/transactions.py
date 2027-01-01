@@ -1,12 +1,13 @@
 """Transactions that change an account: trades, cash operations and dividends."""
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Self
 
-from portfolio_tracker.domain.money import Money
+from portfolio_tracker.domain.money import Currency, Money
 
 # TODO:
 #  - Rethink naming of methods and attributes to avoid misunderstandings
@@ -78,6 +79,25 @@ class Transaction(ABC):
     @abstractmethod
     def cash_effect(self) -> Money:
         """Signed change of account cash, in the account currency."""
+        ...
+
+    @abstractmethod
+    def with_account_currency(self, target: Currency, rate: Decimal) -> Self:
+        """Return a copy with the account amount converted to `target`.
+
+        Args:
+            target: Currency to convert to.
+            rate: How many units of `target` one unit of the account currency is
+                worth. Must be 1 when both currencies are the same.
+
+        Returns:
+            A new transaction. The converted amount is not rounded.
+
+        Raises:
+            TypeError: If `target` is not Currency or `rate` is not Decimal.
+            ValueError: If `rate` is not positive and finite, or is not 1 for
+                same-currency conversion.
+        """
         ...
 
 
@@ -159,6 +179,16 @@ class Trade(Transaction):
             case _:
                 raise ValueError(f"Unsupported Side: {self.side} in cash_effect method")
 
+    def with_account_currency(self, target: Currency, rate: Decimal) -> Self:
+        """Return a copy with `settlement_amount` converted to `target`.
+
+        `instrument_amount` stays in the instrument currency.
+        """
+        return replace(
+            self,
+            settlement_amount=self.settlement_amount.currency_conversion(target, rate),
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
 class CashTransaction(Transaction):
@@ -216,6 +246,10 @@ class CashTransaction(Transaction):
                     f"Unsupported CashTransactionType: "
                     f"{self.type} in cash_effect method"
                 )
+
+    def with_account_currency(self, target: Currency, rate: Decimal) -> Self:
+        """Return a copy with `amount` converted to `target`."""
+        return replace(self, amount=self.amount.currency_conversion(target, rate))
 
 
 class DividendTransactionType(StrEnum):
@@ -285,3 +319,7 @@ class DividendTransaction(Transaction):
                     f"Unsupported DividendTransactionType: "
                     f"{self.type} in cash_effect method"
                 )
+
+    def with_account_currency(self, target: Currency, rate: Decimal) -> Self:
+        """Return a copy with `amount` converted to `target`."""
+        return replace(self, amount=self.amount.currency_conversion(target, rate))
