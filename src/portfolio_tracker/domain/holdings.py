@@ -79,6 +79,45 @@ class Holding:
             return None
         return self.cost_basis / self.quantity
 
+    def market_value(self, current_price: Money) -> Money:
+        """Calculate the value of the shares held across all accounts.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                instrument currency.
+
+        Returns:
+            Price times quantity, in the instrument currency. Not rounded.
+            Zero if no shares are held.
+
+        Raises:
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or not in the instrument
+                currency.
+        """
+        return sum(
+            (p.market_value(current_price) for p in self.positions),
+            start=Money(Decimal(0), self.positions[0].cost_basis.currency),
+        )
+
+    def unrealized_pnl(self, current_price: Money) -> Money:
+        """Calculate the profit or loss if all held shares were sold at this price.
+
+        Args:
+            current_price: Current price of one share, non-negative, in the
+                instrument currency.
+
+        Returns:
+            Market value minus cost basis, in the instrument currency. Not
+            rounded. Negative means a loss. Zero if no shares are held.
+
+        Raises:
+            TypeError: If `current_price` is not Money.
+            ValueError: If `current_price` is negative or not in the instrument
+                currency.
+        """
+        return self.market_value(current_price) - self.cost_basis
+
     @property
     def account_cost_basis(self) -> Money:
         """Cost of the held shares, in account currency.
