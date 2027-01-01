@@ -23,6 +23,11 @@ class DummyTransaction(Transaction):
     def cash_effect(self) -> Money:
         return Money(Decimal(1), Currency.PLN)
 
+    def with_account_currency(
+        self, target: Currency, rate: Decimal
+    ) -> DummyTransaction:
+        return self
+
 
 def test_transaction_create():
     date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
@@ -119,13 +124,27 @@ def test_transaction_is_abstract():
 
 def test_transaction_subclass_without_cash_effect_is_abstract():
     class NoCashEffectTransaction(Transaction):
-        pass
+        def with_account_currency(self, target, rate):
+            return self
 
     date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
     acc_id = 1
 
     with pytest.raises(TypeError):
         NoCashEffectTransaction(date=date, account_id=acc_id)
+
+
+def test_transaction_subclass_without_with_account_currency_is_abstract():
+    class NoConversionTransaction(Transaction):
+        @property
+        def cash_effect(self) -> Money:
+            return Money(Decimal(1), Currency.PLN)
+
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    acc_id = 1
+
+    with pytest.raises(TypeError):
+        NoConversionTransaction(date=date, account_id=acc_id)
 
 
 def test_transaction_external_id_default_none():
@@ -1112,3 +1131,107 @@ def test_dividend_transaction_cash_effect_unsupported_type():
 
     with pytest.raises(ValueError):
         dt.cash_effect  # noqa: B018
+
+
+# with_account_currency tests
+
+
+def test_trade_with_account_currency():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=Money(Decimal(200), Currency.USD),
+        settlement_amount=Money(Decimal(180), Currency.EUR),
+        external_id="123",
+    )
+
+    converted = t.with_account_currency(Currency.PLN, Decimal("4.25"))
+
+    # Only the settlement amount changes
+    assert converted == Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=Money(Decimal(200), Currency.USD),
+        settlement_amount=Money(Decimal(765), Currency.PLN),
+        external_id="123",
+    )
+
+
+def test_trade_with_account_currency_original_unchanged():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(200), Currency.USD)
+    t = Trade(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        quantity=Decimal(2),
+        side=Side.BUY,
+        instrument_amount=a,
+        settlement_amount=a,
+    )
+
+    t.with_account_currency(Currency.PLN, Decimal(4))
+
+    assert t.settlement_amount == a
+
+
+def test_cash_transaction_with_account_currency():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    ct = CashTransaction(
+        date=date,
+        account_id=1,
+        amount=Money(Decimal(100), Currency.USD),
+        type=CashTransactionType.WITHDRAWAL,
+        external_id="123",
+    )
+
+    converted = ct.with_account_currency(Currency.PLN, Decimal("3.50"))
+
+    assert converted == CashTransaction(
+        date=date,
+        account_id=1,
+        amount=Money(Decimal(350), Currency.PLN),
+        type=CashTransactionType.WITHDRAWAL,
+        external_id="123",
+    )
+
+
+def test_dividend_transaction_with_account_currency():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    dt = DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(10), Currency.USD),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+        external_id="123",
+    )
+
+    converted = dt.with_account_currency(Currency.PLN, Decimal("3.50"))
+
+    assert converted == DividendTransaction(
+        date=date,
+        account_id=1,
+        ticker="NVDA",
+        amount=Money(Decimal(35), Currency.PLN),
+        type=DividendTransactionType.WITHHOLDING_TAX,
+        external_id="123",
+    )
+
+
+def test_transaction_with_account_currency_same_currency_rate_not_one():
+    date = datetime(2025, 11, 25, 12, 0, tzinfo=UTC)
+    a = Money(Decimal(100), Currency.PLN)
+    ct = CashTransaction(
+        date=date, account_id=1, amount=a, type=CashTransactionType.DEPOSIT
+    )
+
+    with pytest.raises(ValueError):
+        ct.with_account_currency(Currency.PLN, Decimal(4))

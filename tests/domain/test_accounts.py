@@ -27,6 +27,11 @@ class DummyTransaction(Transaction):
     def cash_effect(self) -> Money:
         return self.amount
 
+    def with_account_currency(
+        self, target: Currency, rate: Decimal
+    ) -> DummyTransaction:
+        return self
+
 
 # AccountInfo tests
 
