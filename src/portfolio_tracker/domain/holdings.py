@@ -11,9 +11,9 @@ from portfolio_tracker.domain.positions import Position
 class Holding:
     """Positions in one instrument viewed together across accounts.
 
-    All amounts are in the instrument currency. Amounts in the account currency
-    are not summed here, because accounts can have different ones. They stay
-    available on each position.
+    Amounts are in the instrument currency, except those with the `account_`
+    prefix. These are in the account currency and can be read only if all
+    positions share it, as in a portfolio built by `portfolio_in_base_currency`.
 
     Attributes:
         positions: Non-empty list of positions with one ticker and one
@@ -78,3 +78,61 @@ class Holding:
         if self.quantity == Decimal(0):
             return None
         return self.cost_basis / self.quantity
+
+    @property
+    def account_cost_basis(self) -> Money:
+        """Cost of the held shares, in account currency.
+
+        Raises:
+            ValueError: If the positions have different account currencies.
+        """
+        return sum(
+            (p.account_cost_basis for p in self.positions),
+            start=Money(Decimal(0), self.positions[0].account_cost_basis.currency),
+        )
+
+    @property
+    def account_realized_pnl(self) -> Money:
+        """Profit or loss from sales, in account currency.
+
+        Includes closed positions.
+
+        Raises:
+            ValueError: If the positions have different account currencies.
+        """
+        return sum(
+            (p.account_realized_pnl for p in self.positions),
+            start=Money(Decimal(0), self.positions[0].account_realized_pnl.currency),
+        )
+
+    @property
+    def account_realized_price_pnl(self) -> Money:
+        """Price part of `account_realized_pnl`, in account currency.
+
+        Includes closed positions.
+
+        Raises:
+            ValueError: If the positions have different account currencies.
+        """
+        return sum(
+            (p.account_realized_price_pnl for p in self.positions),
+            start=Money(
+                Decimal(0), self.positions[0].account_realized_price_pnl.currency
+            ),
+        )
+
+    @property
+    def account_realized_currency_pnl(self) -> Money:
+        """Exchange rate part of `account_realized_pnl`, in account currency.
+
+        Includes closed positions. Negative means a loss.
+
+        Raises:
+            ValueError: If the positions have different account currencies.
+        """
+        return sum(
+            (p.account_realized_currency_pnl for p in self.positions),
+            start=Money(
+                Decimal(0), self.positions[0].account_realized_currency_pnl.currency
+            ),
+        )
