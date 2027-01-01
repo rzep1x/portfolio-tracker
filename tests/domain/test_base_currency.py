@@ -127,6 +127,27 @@ def test_portfolio_in_base_currency_day_is_taken_in_polish_time():
     assert portfolio.accounts[1].cash_balance == Money(Decimal(350), Currency.PLN)
 
 
+def test_portfolio_in_base_currency_day_is_taken_in_polish_summer_time():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
+    # Summer time is UTC+2: 22:30 UTC is already 00:30 on 25 June in Poland
+    ct = CashTransaction(
+        date=datetime(2025, 6, 24, 22, 30, tzinfo=UTC),
+        account_id=1,
+        amount=Money(Decimal(100), Currency.USD),
+        type=CashTransactionType.DEPOSIT,
+    )
+    rates = {
+        Currency.USD: {
+            date(2025, 6, 24): Decimal("4.00"),
+            date(2025, 6, 25): Decimal("3.50"),
+        }
+    }
+
+    portfolio = portfolio_in_base_currency([info], [ct], Currency.PLN, rates)
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal(350), Currency.PLN)
+
+
 def test_portfolio_in_base_currency_no_rate_on_or_before_date():
     info = AccountInfo(1, "Main", Broker.XTB, Currency.USD)
     ct = CashTransaction(

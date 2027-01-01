@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from unittest.mock import Mock, call, create_autospec
@@ -10,10 +10,14 @@ from openpyxl import Workbook
 from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
-from portfolio_tracker.domain.transactions import CashTransactionType
+from portfolio_tracker.domain.transactions import (
+    CashTransaction,
+    CashTransactionType,
+)
 from portfolio_tracker.market_data.exchange_rates import fetch_rates
 from portfolio_tracker.services import portfolio_service
 from portfolio_tracker.services.portfolio_service import (
+    convert_to_base_currency,
     current_rates,
     historical_rates,
     load_portfolio,
@@ -322,3 +326,129 @@ def test_total_cash_failed_request_raises(monkeypatch):
 
     with pytest.raises(requests.ConnectionError):
         total_cash(portfolio, Currency.PLN)
+
+
+# convert_to_base_currency tests
+
+
+def test_convert_to_base_currency_uses_rates_from_transaction_dates(monkeypatch):
+    pln_info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    usd_info = AccountInfo(2, "Dollars", Broker.XTB, Currency.USD)
+    eur_info = AccountInfo(3, "Euro", Broker.XTB, Currency.EUR)
+    pln_file = _export(["Deposit", datetime(2025, 11, 24, 10, 15), 500, "1001"])
+    usd_file = _export(
+        ["Deposit", datetime(2025, 11, 24, 10, 15), 100, "2001"],
+        ["Deposit", datetime(2025, 11, 25, 10, 15), 100, "2002"],
+    )
+    eur_file = _export(["Deposit", datetime(2025, 11, 25, 10, 15), 100, "3001"])
+    infos, transactions = load_transactions(
+        [(pln_info, pln_file), (usd_info, usd_file), (eur_info, eur_file)]
+    )
+    rates = {
+        Currency.PLN: {date(2025, 11, 24): Decimal("1")},
+        Currency.USD: {
+            date(2025, 11, 24): Decimal("4.00"),
+            date(2025, 11, 25): Decimal("3.50"),
+        },
+        Currency.EUR: {
+            date(2025, 11, 24): Decimal("4.30"),
+            date(2025, 11, 25): Decimal("4.20"),
+        },
+    }
+    monkeypatch.setattr(
+        portfolio_service,
+        "fetch_rates",
+        lambda source, target, start, end: rates[source],
+    )
+
+    portfolio = convert_to_base_currency(infos, transactions, Currency.PLN)
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal("500"), Currency.PLN)
+    # 100 * 4.00 + 100 * 3.50
+    assert portfolio.accounts[2].cash_balance == Money(Decimal("750"), Currency.PLN)
+    # 100 * 4.20
+    assert portfolio.accounts[3].cash_balance == Money(Decimal("420"), Currency.PLN)
+
+
+def test_convert_to_base_currency_asks_for_rates_since_first_transaction(monkeypatch):
+    today = date(2025, 12, 1)
+    info = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    a = Money(Decimal("100"), Currency.USD)
+    later = CashTransaction(
+        date=datetime(2025, 11, 25, 12, 0, tzinfo=UTC),
+        account_id=1,
+        amount=a,
+        type=CashTransactionType.DEPOSIT,
+    )
+    first = CashTransaction(
+        date=datetime(2025, 11, 20, 12, 0, tzinfo=UTC),
+        account_id=1,
+        amount=a,
+        type=CashTransactionType.DEPOSIT,
+    )
+    fetch = create_autospec(
+        fetch_rates, return_value={date(2025, 11, 20): Decimal("4.00")}
+    )
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+    monkeypatch.setattr(portfolio_service, "date", Mock(today=Mock(return_value=today)))
+
+    # Not sorted on purpose
+    convert_to_base_currency([info], [later, first], Currency.PLN)
+
+    fetch.assert_called_once_with(
+        source=Currency.USD,
+        target=Currency.PLN,
+        start=date(2025, 11, 20),
+        end=today,
+    )
+
+
+def test_convert_to_base_currency_same_currency_accounts_one_request(monkeypatch):
+    info1 = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    info2 = AccountInfo(2, "More dollars", Broker.XTB, Currency.USD)
+    fetch = Mock(return_value={})
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    convert_to_base_currency([info1, info2], [], Currency.PLN)
+
+    fetch.assert_called_once()
+
+
+def test_convert_to_base_currency_account_without_transactions(monkeypatch):
+    info = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    monkeypatch.setattr(portfolio_service, "fetch_rates", Mock(return_value={}))
+
+    portfolio = convert_to_base_currency([info], [], Currency.PLN)
+
+    assert portfolio.accounts[1].cash_balance == Money(Decimal("0"), Currency.PLN)
+
+
+def test_convert_to_base_currency_without_accounts_is_empty(monkeypatch):
+    fetch = Mock()
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    assert convert_to_base_currency([], [], Currency.PLN) == Portfolio({})
+    fetch.assert_not_called()
+
+
+def test_convert_to_base_currency_no_rates_available_raises(monkeypatch):
+    info = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    ct = CashTransaction(
+        date=datetime(2025, 11, 25, 12, 0, tzinfo=UTC),
+        account_id=1,
+        amount=Money(Decimal("100"), Currency.USD),
+        type=CashTransactionType.DEPOSIT,
+    )
+    monkeypatch.setattr(portfolio_service, "fetch_rates", Mock(return_value={}))
+
+    with pytest.raises(ValueError, match="2025-11-25"):
+        convert_to_base_currency([info], [ct], Currency.PLN)
+
+
+def test_convert_to_base_currency_failed_request_raises(monkeypatch):
+    info = AccountInfo(1, "Dollars", Broker.XTB, Currency.USD)
+    fetch = Mock(side_effect=requests.ConnectionError)
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    with pytest.raises(requests.ConnectionError):
+        convert_to_base_currency([info], [], Currency.PLN)

@@ -1,4 +1,4 @@
-"""Loading a portfolio from broker files and the exchange rates to value it."""
+"""Loading a portfolio, valuing its cash and converting it to a base currency."""
 
 from collections.abc import Iterable
 from datetime import date
@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from portfolio_tracker.domain.accounts import AccountInfo
+from portfolio_tracker.domain.base_currency import portfolio_in_base_currency
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
 from portfolio_tracker.domain.transactions import Transaction
@@ -99,7 +100,7 @@ def load_transactions(
     """Read accounts and their transactions from XTB Excel exports.
 
     Use it instead of `load_portfolio` when the transactions themselves are needed,
-    e.g. for `portfolio_in_base_currency`. They are not checked against each other
+    e.g. for `convert_to_base_currency`. They are not checked against each other
     here: repeated account ids or selling more than held raise an error only in
     `Portfolio.from_transactions`.
 
@@ -157,3 +158,40 @@ def historical_rates(
         currency: fetch_rates(currency, base_currency, start, date.today())
         for currency in currencies
     }
+
+
+def convert_to_base_currency(
+    infos: list[AccountInfo], transactions: list[Transaction], base_currency: Currency
+) -> Portfolio:
+    """Build a portfolio in one currency at the NBP rates from transaction dates.
+
+    Fetches the rates from the first transaction until today, one request per
+    account currency, and passes them to `portfolio_in_base_currency`. Cash in
+    the result is a sum at historical rates. For its current value, use
+    `total_cash` on the original portfolio.
+
+    Args:
+        infos: One entry per account, in its original currency.
+        transactions: Transactions of all accounts, in their original currencies,
+            e.g. from `load_transactions`. They must already be accepted by
+            `Portfolio.from_transactions` with the same `infos`: a transaction
+            in a different currency than its account may be converted here
+            without any error.
+        base_currency: Currency to convert account amounts to.
+
+    Returns:
+        A portfolio with one account for every entry in `infos`, each with
+        `base_currency` as its currency. Amounts are not rounded.
+
+    Raises:
+        KeyError: If a transaction is in a currency other than `base_currency`
+            that no account has.
+        ValueError: If no rate is available for a transaction, or the portfolio
+            cannot be built (e.g. repeated account ids or selling more than held).
+        requests.RequestException: If a request fails or the API returns an
+            error status.
+    """
+    start = min((t.date.date() for t in transactions), default=date.today())
+    currencies = {info.currency for info in infos}
+    rates = historical_rates(currencies, base_currency, start)
+    return portfolio_in_base_currency(infos, transactions, base_currency, rates)

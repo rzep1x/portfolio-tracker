@@ -14,7 +14,9 @@ class Position:
 
     Cost and realized PnL are kept in two currencies: the instrument currency
     and the account currency. The account amounts use the rates of the trades,
-    so they include the effect of exchange rate changes.
+    so they include the effect of exchange rate changes. In a portfolio built by
+    `portfolio_in_base_currency` they are also converted to the base currency at
+    the rate from the trade date.
 
     A closed position has zero quantity and zero cost basis in both currencies,
     but keeps its realized PnL.

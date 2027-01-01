@@ -88,11 +88,12 @@ def portfolio_in_base_currency(
         `base_currency` as its currency. Amounts are not rounded.
 
     Raises:
+        TypeError: If a rate is not Decimal.
         KeyError: If `rates` has no entry for the currency of a transaction.
         ValueError: If a currency has no rate on or before the date of its
-            transaction, account ids repeat, a transaction belongs to
-            an unknown account, or an account cannot be built from its
-            transactions (e.g. selling more than held).
+            transaction, a rate is not positive and finite, account ids repeat,
+            a transaction belongs to an unknown account, or an account cannot be
+            built from its transactions (e.g. selling more than held).
     """
     base_infos = [replace(info, currency=base_currency) for info in infos]
     base_transactions = [
