@@ -10,10 +10,12 @@ from openpyxl import Workbook
 from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
+from portfolio_tracker.domain.transactions import CashTransactionType
 from portfolio_tracker.services import portfolio_service
 from portfolio_tracker.services.portfolio_service import (
     current_rates,
     load_portfolio,
+    load_transactions,
     total_cash,
 )
 
@@ -137,6 +139,55 @@ def test_load_portfolio_two_files_for_one_account_raises():
 
     with pytest.raises(ValueError, match="same id"):
         load_portfolio([(info, first), (info, second)])
+
+
+# load_transactions tests
+
+
+def test_load_transactions_returns_infos_and_transactions_of_all_accounts():
+    pln_info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    eur_info = AccountInfo(2, "Euro", Broker.XTB, Currency.EUR)
+    pln_file = _export(["Deposit", datetime(2026, 3, 4, 10, 15), 500, "1001"])
+    eur_file = _export(["Deposit", datetime(2026, 3, 5, 10, 15), 200, "2001"])
+
+    infos, transactions = load_transactions(
+        [(pln_info, pln_file), (eur_info, eur_file)]
+    )
+
+    assert infos == [pln_info, eur_info]
+    assert len(transactions) == 2
+    assert transactions[0].account_id == 1
+    assert transactions[0].external_id == "1001"
+    assert transactions[0].type == CashTransactionType.DEPOSIT
+    assert transactions[0].amount == Money(Decimal("500"), Currency.PLN)
+    assert transactions[1].account_id == 2
+    assert transactions[1].external_id == "2001"
+    assert transactions[1].type == CashTransactionType.DEPOSIT
+    assert transactions[1].amount == Money(Decimal("200"), Currency.EUR)
+
+
+def test_load_transactions_keeps_account_without_transactions():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+
+    infos, transactions = load_transactions([(info, _export())])
+
+    assert infos == [info]
+    assert transactions == []
+
+
+def test_load_transactions_without_data_is_empty():
+    assert load_transactions([]) == ([], [])
+
+
+def test_load_transactions_build_the_same_portfolio_as_load_portfolio():
+    info = AccountInfo(1, "Main", Broker.XTB, Currency.PLN)
+    file = _export(["Deposit", datetime(2026, 3, 4, 10, 15), 500, "1001"])
+
+    infos, transactions = load_transactions([(info, file)])
+
+    assert Portfolio.from_transactions(infos, transactions) == load_portfolio(
+        [(info, file)]
+    )
 
 
 # total_cash tests

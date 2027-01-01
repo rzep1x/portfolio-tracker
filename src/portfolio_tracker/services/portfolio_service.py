@@ -9,6 +9,7 @@ from typing import BinaryIO
 from portfolio_tracker.domain.accounts import AccountInfo
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
+from portfolio_tracker.domain.transactions import Transaction
 from portfolio_tracker.market_data.exchange_rates import fetch_rates
 from portfolio_tracker.parsers.xtb import parse_xtb
 
@@ -48,6 +49,8 @@ def current_rates(
 def load_portfolio(data: Iterable[tuple[AccountInfo, Path | BinaryIO]]) -> Portfolio:
     """Build a portfolio from XTB Excel exports.
 
+    The transactions are not kept. To get them too, use `load_transactions`.
+
     Args:
         data: One pair per account: the account and its export, given as a path to
             the XLSX file or an open binary stream. An account cannot be split
@@ -67,11 +70,7 @@ def load_portfolio(data: Iterable[tuple[AccountInfo, Path | BinaryIO]]) -> Portf
             unsupported extension, e.g. `.csv`.
         decimal.InvalidOperation: If an amount is empty or not a number.
     """
-    transactions = []
-    infos = []
-    for account_info, file in data:
-        transactions.extend(parse_xtb(file, account_info))
-        infos.append(account_info)
+    infos, transactions = load_transactions(data)
     return Portfolio.from_transactions(infos, transactions)
 
 
@@ -92,3 +91,38 @@ def total_cash(portfolio: Portfolio, base_currency: Currency) -> Money:
     """
     rates = current_rates(portfolio.cash_balances, base_currency)
     return portfolio.total_cash(base_currency, rates)
+
+
+def load_transactions(
+    data: Iterable[tuple[AccountInfo, Path | BinaryIO]],
+) -> tuple[list[AccountInfo], list[Transaction]]:
+    """Read accounts and their transactions from XTB Excel exports.
+
+    Use it instead of `load_portfolio` when the transactions themselves are needed,
+    e.g. for `portfolio_in_base_currency`. They are not checked against each other
+    here: repeated account ids or selling more than held raise an error only in
+    `Portfolio.from_transactions`.
+
+    Args:
+        data: One pair per account: the account and its export, given as a path to
+            the XLSX file or an open binary stream.
+
+    Returns:
+        The accounts in the order of `data`, and the transactions of all accounts
+        in one list, file by file.
+
+    Raises:
+        OSError: If a file cannot be opened.
+        KeyError: If a file has no "Cash Operations" sheet.
+        ValueError: If the sheet layout or a row is not supported.
+        zipfile.BadZipFile: If a file is not a valid XLSX file.
+        openpyxl.utils.exceptions.InvalidFileException: If a path has an
+            unsupported extension, e.g. `.csv`.
+        decimal.InvalidOperation: If an amount is empty or not a number.
+    """
+    transactions = []
+    infos = []
+    for account_info, file in data:
+        transactions.extend(parse_xtb(file, account_info))
+        infos.append(account_info)
+    return infos, transactions
