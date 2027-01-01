@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, create_autospec
 
 import pytest
 import requests
@@ -11,9 +11,11 @@ from portfolio_tracker.domain.accounts import Account, AccountInfo, Broker
 from portfolio_tracker.domain.money import Currency, Money
 from portfolio_tracker.domain.portfolio import Portfolio
 from portfolio_tracker.domain.transactions import CashTransactionType
+from portfolio_tracker.market_data.exchange_rates import fetch_rates
 from portfolio_tracker.services import portfolio_service
 from portfolio_tracker.services.portfolio_service import (
     current_rates,
+    historical_rates,
     load_portfolio,
     load_transactions,
     total_cash,
@@ -88,6 +90,68 @@ def test_current_rates_no_rate_available_raises(monkeypatch):
 
     with pytest.raises(ValueError):
         current_rates([Currency.EUR], Currency.PLN)
+
+
+# historical_rates tests
+
+
+def test_historical_rates_maps_each_currency_to_its_rates(monkeypatch):
+    eur_rates = {
+        date(2025, 1, 2): Decimal("4.27"),
+        date(2025, 1, 3): Decimal("4.28"),
+    }
+    usd_rates = {
+        date(2025, 1, 2): Decimal("4.12"),
+        date(2025, 1, 3): Decimal("4.15"),
+    }
+    fetch = Mock(side_effect=[eur_rates, usd_rates])
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    rates = historical_rates(
+        [Currency.EUR, Currency.USD], Currency.PLN, date(2025, 1, 2)
+    )
+
+    assert rates == {Currency.EUR: eur_rates, Currency.USD: usd_rates}
+
+
+def test_historical_rates_asks_from_start_to_today_from_currency_to_base(monkeypatch):
+    start = date(2024, 5, 6)
+    today = date(2025, 1, 2)
+    # autospec: arguments are compared the same way, positional or by name
+    fetch = create_autospec(fetch_rates, return_value={today: Decimal("4.27")})
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+    monkeypatch.setattr(portfolio_service, "date", Mock(today=Mock(return_value=today)))
+
+    historical_rates([Currency.EUR], Currency.PLN, start)
+
+    # The other direction would give wrong amounts without any error
+    fetch.assert_called_once_with(
+        source=Currency.EUR, target=Currency.PLN, start=start, end=today
+    )
+
+
+def test_historical_rates_without_currencies_sends_no_request(monkeypatch):
+    fetch = Mock()
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    assert historical_rates([], Currency.PLN, date(2025, 1, 2)) == {}
+    fetch.assert_not_called()
+
+
+def test_historical_rates_no_rates_available_gives_empty_dict(monkeypatch):
+    monkeypatch.setattr(portfolio_service, "fetch_rates", Mock(return_value={}))
+
+    rates = historical_rates([Currency.EUR], Currency.PLN, date(2025, 1, 2))
+
+    assert rates == {Currency.EUR: {}}
+
+
+def test_historical_rates_failed_request_raises(monkeypatch):
+    fetch = Mock(side_effect=requests.ConnectionError)
+    monkeypatch.setattr(portfolio_service, "fetch_rates", fetch)
+
+    with pytest.raises(requests.ConnectionError):
+        historical_rates([Currency.EUR], Currency.PLN, date(2025, 1, 2))
 
 
 # load_portfolio tests

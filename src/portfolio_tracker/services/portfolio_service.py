@@ -126,3 +126,34 @@ def load_transactions(
         transactions.extend(parse_xtb(file, account_info))
         infos.append(account_info)
     return infos, transactions
+
+
+def historical_rates(
+    currencies: Iterable[Currency], base_currency: Currency, start: date
+) -> dict[Currency, dict[date, Decimal]]:
+    """Fetch NBP exchange rates to one currency, from `start` until today.
+
+    Sends one request per currency.
+
+    Args:
+        currencies: Currencies to convert from.
+        base_currency: Currency to convert to.
+        start: First day that needs a rate, e.g. the Polish date of the first
+            transaction. If NBP published no rate on that day, the latest earlier
+            one is included.
+
+    Returns:
+        For each currency, publication dates mapped to rates: how many units of
+        `base_currency` one unit of that currency is worth, as expected by
+        `portfolio_in_base_currency`. Weekends and holidays have no entry. A
+        currency without any available rates gets an empty dict, not an error.
+
+    Raises:
+        ValueError: If `start` is in the future.
+        requests.RequestException: If a request fails or the API returns an
+            error status.
+    """
+    return {
+        currency: fetch_rates(currency, base_currency, start, date.today())
+        for currency in currencies
+    }
