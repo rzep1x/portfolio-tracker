@@ -14,9 +14,11 @@ earned on price and the part earned (or lost) on currency.
 > positions, accounts, holdings, portfolio) and a parser for XTB "Cash
 > Operations" exports are in place and covered by unit tests. Profit is
 > computed in both the instrument and the account currency. NBP exchange rates
-> can be fetched through the Frankfurter API. A first service loads a
-> portfolio from XTB files and sums its cash in one currency. Next up:
-> instrument prices and a Streamlit dashboard — see the [Roadmap](#roadmap).
+> can be fetched through the Frankfurter API. The service layer loads a
+> portfolio from XTB files, sums its cash in one currency and rebuilds the
+> portfolio in a base currency, using the rates from the transaction dates.
+> Next up: instrument prices and a Streamlit dashboard — see the
+> [Roadmap](#roadmap).
 
 ## Why
 
@@ -53,8 +55,13 @@ to answer simple questions:
 - **Profit in two currencies.** Each position keeps its cost and profit in the
   instrument currency and in the account currency. The account amounts use the
   exchange rates of the actual trades. Profit in the account currency is split
-  into a price part and an exchange rate part. Holdings only sum the instrument
-  currency amounts.
+  into a price part and an exchange rate part. Holdings sum the instrument
+  currency amounts, and the account currency amounts when all their accounts
+  share one currency.
+- **Base currency by replaying history.** To get profit in one currency, each
+  transaction is converted at the NBP rate from its own date and the portfolio
+  is rebuilt from the converted transactions. The original portfolio stays
+  unchanged and is still used for the current value of cash.
 - **Exact money arithmetic.** All amounts use `Decimal`, never `float`, and
   are not rounded during calculations — only for display.
 - **No silent currency mixing.** Adding or comparing amounts in different
@@ -72,7 +79,7 @@ to answer simple questions:
 ## Architecture
 
 Target architecture — today only the domain layer, the XTB parser, fetching of
-exchange rates and a first portfolio service exist:
+exchange rates and the portfolio service exist:
 
 ```
 UI (Streamlit, later React)  ─┐
@@ -84,7 +91,8 @@ REST API (FastAPI)           ─┴─▶ Services ─┬─▶ Domain (pure log
 
 ```
 src/portfolio_tracker/
-├── domain/            # money, transactions, positions, accounts, holdings, portfolio
+├── domain/            # money, transactions, positions, accounts, holdings, portfolio,
+│                      # conversion to a base currency
 ├── market_data/       # NBP exchange rates (via the Frankfurter API)
 ├── parsers/           # broker exports -> domain transactions (XTB)
 └── services/          # loads exports and rates, passes them to the domain
@@ -140,8 +148,12 @@ The order below is the general direction and may change.
 - [x] Broker import: XTB parser
 - [ ] Synthetic XTB sample file
 - [x] Market data: NBP exchange rates
-- [ ] Market data: prices; portfolio value, allocation and unrealized gain
-- [ ] Dividends in base currency, converted at the NBP rate of the payout date
+- [x] Portfolio in base currency: cost, profit and dividends converted at the
+      NBP rates of the transaction dates
+- [x] Holdings: market value at a given price, and unrealized gain split into
+      price and currency
+- [ ] Market data: prices; portfolio value and allocation
+- [ ] Total return in base currency, including net deposits and cash
 - [ ] Benchmark comparison
 - [ ] Streamlit dashboard, deployed as a public demo
 - [ ] Storage: PostgreSQL in Docker, SQLAlchemy models, Alembic migrations,
